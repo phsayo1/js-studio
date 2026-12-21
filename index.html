@@ -15,7 +15,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
@@ -31,6 +31,8 @@
           fontFamily: {
             serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
             playfair: ['"Playfair Display"', 'Georgia', 'serif'],
+            lora: ['"Lora"', 'Georgia', 'serif'],
+            montserrat: ['"Montserrat"', 'sans-serif'],
             sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
             inter: ['Inter', 'sans-serif'],
           }
@@ -273,34 +275,59 @@
                 </div>
                 <textarea id="ed-consent-data" oninput="draft.consentDataText=this.value;" rows="2" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-[11px] text-ivory/90 focus:border-gold outline-none"></textarea>
                 <textarea id="ed-consent-image" oninput="draft.consentImageText=this.value;" rows="2" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-[11px] text-ivory/90 focus:border-gold outline-none"></textarea>
+                <button onclick="downloadConsentReceipts()" class="w-full py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-gold/30 text-[11px] text-gold font-medium transition">
+                  ↓ Descargar Constancias de Aceptación
+                </button>
               </div>
             </div>
 
             <!-- TAB: DESIGN -->
             <div id="epanel-design" class="hidden space-y-5">
-              <!-- Focal Point Picker -->
+              <!-- Focal Point Picker con botón al pasar el cursor -->
               <div>
                 <div class="flex items-center justify-between mb-1.5">
                   <label class="text-[11px] uppercase tracking-wider text-ivory/60">Foto de Portada & Punto de Enfoque</label>
                   <span id="focal-coords" class="text-[11px] text-gold font-mono">50% · 40%</span>
                 </div>
-                <div id="focal-picker" class="relative w-full h-44 rounded-lg overflow-hidden border border-gold/40 cursor-crosshair bg-obsidian select-none">
+                <div id="focal-picker" class="group relative w-full h-44 rounded-lg overflow-hidden border border-gold/40 cursor-crosshair bg-obsidian select-none">
                   <img id="focal-img" src="" alt="Portada" class="w-full h-full object-cover pointer-events-none" />
                   <div id="focal-dot" class="focal-dot" style="left:50%; top:40%;"></div>
+                  <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/85 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center">
+                    <button type="button" onclick="event.stopPropagation(); document.getElementById('cover-thumbnails-section').scrollIntoView({behavior:'smooth'});" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[10px] font-semibold uppercase tracking-wider shadow-lg transition">
+                      Cambiar foto de portada
+                    </button>
+                  </div>
                 </div>
-                <p class="text-[11px] text-ivory/50 mt-1.5">Haz clic o arrastra sobre la imagen para centrar el encuadre en celular.</p>
+                <p class="text-[11px] text-ivory/50 mt-1.5">Haz clic para centrar el encuadre o pasa el cursor para cambiar la portada.</p>
               </div>
 
               <!-- Selector visual de miniaturas para portada -->
-              <div>
+              <div id="cover-thumbnails-section">
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Elegir foto de portada desde tu álbum</label>
                 <div id="cover-thumbnails" class="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+              </div>
+
+              <!-- Estilo de Portada -->
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Diseño de Portada</label>
+                <div class="grid grid-cols-3 gap-2 text-[11px]">
+                  <button onclick="setDraftField('coverStyle','center')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Centro</button>
+                  <button onclick="setDraftField('coverStyle','left')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Izquierda</button>
+                  <button onclick="setDraftField('coverStyle','novel')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Novela</button>
+                  <button onclick="setDraftField('coverStyle','frame')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Marco</button>
+                  <button onclick="setDraftField('coverStyle','line')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Raya</button>
+                  <button onclick="setDraftField('coverStyle','divider')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Divisor</button>
+                </div>
               </div>
 
               <!-- Tipografía -->
               <div>
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Tipografía Editorial</label>
                 <div class="grid grid-cols-2 gap-2">
+                  <button onclick="setDraftField('font','sans')" data-font="sans" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
+                    <div class="font-sans font-semibold text-sm">SANS</div>
+                    <div class="text-[10px] text-ivory/50">Neutra y limpia</div>
+                  </button>
                   <button onclick="setDraftField('font','serif')" data-font="serif" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
                     <div class="font-serif text-lg">Serif</div>
                     <div class="text-[10px] text-ivory/50">Clásica y elegante</div>
@@ -309,12 +336,16 @@
                     <div class="font-playfair text-base">Modern</div>
                     <div class="text-[10px] text-ivory/50">Sofisticada</div>
                   </button>
-                  <button onclick="setDraftField('font','sans')" data-font="sans" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
-                    <div class="font-sans font-semibold text-sm">Sans</div>
-                    <div class="text-[10px] text-ivory/50">Neutra y limpia</div>
+                  <button onclick="setDraftField('font','timeless')" data-font="timeless" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
+                    <div class="font-lora text-base">Timeless</div>
+                    <div class="text-[10px] text-ivory/50">Ligera y atemporal</div>
+                  </button>
+                  <button onclick="setDraftField('font','bold')" data-font="bold" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
+                    <div class="font-montserrat font-bold text-sm tracking-wide">BOLD</div>
+                    <div class="text-[10px] text-ivory/50">Con carácter</div>
                   </button>
                   <button onclick="setDraftField('font','inter')" data-font="inter" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
-                    <div class="font-inter tracking-widest uppercase text-xs font-medium">Subtle</div>
+                    <div class="font-inter tracking-widest uppercase text-xs font-light">Subtle</div>
                     <div class="text-[10px] text-ivory/50">Minimalista</div>
                   </button>
                 </div>
@@ -323,27 +354,51 @@
               <!-- Paleta de Color -->
               <div>
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Paleta de Color</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <button onclick="setDraftField('theme','dark')" class="p-2.5 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 text-xs hover:border-gold">
-                    <span class="w-4 h-4 rounded-full bg-[#0a0a0c] border border-gold"></span> Oscuro (Oro)
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <button onclick="setDraftField('theme','dark')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#0a0a0c] border border-[#d4af37]"></span> Oscuro (Oro)
                   </button>
-                  <button onclick="setDraftField('theme','light')" class="p-2.5 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 text-xs hover:border-gold">
-                    <span class="w-4 h-4 rounded-full bg-[#f7f4ec] border border-neutral-400"></span> Claro Editorial
+                  <button onclick="setDraftField('theme','light')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#ffffff] border border-neutral-400"></span> Claro
+                  </button>
+                  <button onclick="setDraftField('theme','linen')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#f4f1ea] border border-[#6c757d]"></span> Lino
+                  </button>
+                  <button onclick="setDraftField('theme','gold')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#fbf9f5] border border-[#9d8351]"></span> Oro Editorial
+                  </button>
+                  <button onclick="setDraftField('theme','olive')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#f2f2ee] border border-[#8d9676]"></span> Oliva
+                  </button>
+                  <button onclick="setDraftField('theme','terracotta')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#f6f1ed] border border-[#9a7156]"></span> Terracota
+                  </button>
+                  <button onclick="setDraftField('theme','rose')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#f7f2f2] border border-[#967375]"></span> Rosa Suave
+                  </button>
+                  <button onclick="setDraftField('theme','forest')" class="p-2 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#132116] border border-[#728c5a]"></span> Bosque
                   </button>
                 </div>
               </div>
 
-              <!-- Control exacto de espaciado entre fotos -->
-              <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <label class="text-[11px] uppercase tracking-wider text-ivory/70">Espacio entre fotos</label>
-                  <span id="gap-value-label" class="text-xs font-mono text-gold font-semibold">4px</span>
+              <!-- Estilo de Cuadrícula y Espaciado -->
+              <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
+                <p class="text-[11px] uppercase tracking-wider text-ivory/70">Estilo de Cuadrícula</p>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <button onclick="setDraftField('gridOrientation','vertical')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Vertical</button>
+                  <button onclick="setDraftField('gridOrientation','horizontal')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Horizontal</button>
                 </div>
-                <input id="ed-grid-gap" type="range" min="0" max="32" step="2" value="4" oninput="draft.gridGap=Number(this.value); document.getElementById('gap-value-label').textContent=this.value+'px'; renderLivePreview();" class="w-full accent-gold cursor-pointer" />
-                <div class="flex justify-between text-[10px] text-ivory/40">
-                  <span>0px (Unidas)</span>
-                  <span>16px</span>
-                  <span>32px (Amplio)</span>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                  <button onclick="setDraftField('gridSize','regular')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Miniaturas Regular</button>
+                  <button onclick="setDraftField('gridSize','large')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Miniaturas Grande</button>
+                </div>
+                <div class="pt-2 border-t border-white/10 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <label class="text-[11px] uppercase tracking-wider text-ivory/70">Espacio entre fotos</label>
+                    <span id="gap-value-label" class="text-xs font-mono text-gold font-semibold">4px</span>
+                  </div>
+                  <input id="ed-grid-gap" type="range" min="0" max="32" step="2" value="4" oninput="draft.gridGap=Number(this.value); document.getElementById('gap-value-label').textContent=this.value+'px'; renderLivePreview();" class="w-full accent-gold cursor-pointer" />
                 </div>
               </div>
             </div>
@@ -406,7 +461,7 @@
       <div class="text-gold text-2xl tracking-widest mb-3">★★★★★</div>
       <h3 class="font-serif text-2xl sm:text-3xl text-ivory mb-2">Tu opinión es muy valiosa</h3>
       <p id="grm-msg" class="text-sm text-ivory/75 mb-6 leading-relaxed">¿Disfrutaste tu experiencia con JS Photography? Déjanos tu calificación con estrellas en Google.</p>
-      <a id="grm-link" href="https://g.page/r/Car4MrAOhLHYEBM/review" target="_blank" rel="noopener noreferrer" onclick="closeGoogleReviewModal()" class="block w-full py-3 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider mb-3 transition">
+      <a id="grm-link" href="https://g.page/r/Car4MrAOhLHYEBM/review" target="_blank" rel="noopener noreferrer" onclick="markGoogleReviewClicked()" class="block w-full py-3 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider mb-3 transition">
         Calificar en Google ⭐
       </a>
       <button onclick="closeGoogleReviewModal()" class="text-xs text-ivory/50 hover:text-ivory underline">Seguir viendo mi galería</button>
@@ -443,11 +498,15 @@
 
   <!-- ==================== CONSENT MODAL (LEY 1581) ==================== -->
   <div id="consent-modal" class="hidden fixed inset-0 z-[115] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="max-w-lg w-full rounded-2xl bg-charcoal border border-gold/40 p-6 sm:p-8 shadow-2xl space-y-5">
+    <div class="max-w-lg w-full rounded-2xl bg-charcoal border border-gold/40 p-6 sm:p-8 shadow-2xl space-y-4">
       <div class="text-center">
         <div class="w-12 h-12 mx-auto rounded-full border border-gold/60 flex items-center justify-center font-serif text-xl text-gold mb-3">JS</div>
         <h3 class="font-serif text-2xl text-ivory">Autorización de Datos y Uso de Imagen</h3>
         <p class="text-xs text-ivory/50 mt-1">Conforme a la Ley 1581 de 2012 (Colombia)</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <input id="inp-consent-name" type="text" placeholder="Tu nombre completo" class="px-3.5 py-2.5 rounded-lg bg-obsidian border border-white/15 text-xs text-ivory focus:border-gold outline-none" />
+        <input id="inp-consent-doc" type="text" placeholder="Número de documento (opcional)" class="px-3.5 py-2.5 rounded-lg bg-obsidian border border-white/15 text-xs text-ivory focus:border-gold outline-none" />
       </div>
       <div class="space-y-3 text-xs text-ivory/80 bg-obsidian/70 border border-white/10 rounded-xl p-4">
         <label class="flex items-start gap-3 cursor-pointer">
@@ -607,9 +666,35 @@
 
     function getFontClass(font) {
       if (font === 'playfair') return 'font-playfair';
-      if (font === 'sans') return 'font-sans';
-      if (font === 'inter') return 'font-inter tracking-wider uppercase';
+      if (font === 'timeless') return 'font-lora';
+      if (font === 'bold') return 'font-montserrat font-bold uppercase tracking-wide';
+      if (font === 'sans') return 'font-sans font-semibold';
+      if (font === 'inter') return 'font-inter tracking-[0.2em] uppercase font-light';
       return 'font-serif';
+    }
+
+    // Devuelve la portada en alta resolución (HD) para que luzca nítida
+    function getHighResCoverUrl(url) {
+      if (!url) return SAMPLE_PHOTOS[0].hq;
+      const m = url.match(/(?:drive\.google\.com\/(?:thumbnail\?id=|uc\?.*id=|file\/d\/))([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) {
+        return `https://lh3.googleusercontent.com/d/${m[1]}=w2000`;
+      }
+      return url;
+    }
+
+    function getThemePalette(theme) {
+      const palettes = {
+        dark: { bg: '#0a0a0c', text: '#f7f4ec', sub: 'rgba(247,244,236,0.7)', accent: '#d4af37', border: 'rgba(255,255,255,0.1)', isLight: false },
+        light: { bg: '#ffffff', text: '#1a1a1a', sub: '#5a5a5a', accent: '#1a1a1a', border: 'rgba(0,0,0,0.1)', isLight: true },
+        linen: { bg: '#f4f1ea', text: '#2f353b', sub: '#6c757d', accent: '#5c6670', border: 'rgba(0,0,0,0.08)', isLight: true },
+        gold: { bg: '#fbf9f5', text: '#3a3022', sub: '#7a6c58', accent: '#9d8351', border: 'rgba(157,131,81,0.2)', isLight: true },
+        olive: { bg: '#f2f2ee', text: '#2e3326', sub: '#656c59', accent: '#8d9676', border: 'rgba(0,0,0,0.08)', isLight: true },
+        terracotta: { bg: '#f6f1ed', text: '#3c2a21', sub: '#7d6152', accent: '#9a7156', border: 'rgba(154,113,86,0.2)', isLight: true },
+        rose: { bg: '#f7f2f2', text: '#3c2829', sub: '#7a5d5f', accent: '#967375', border: 'rgba(150,115,117,0.2)', isLight: true },
+        forest: { bg: '#132116', text: '#eef2eb', sub: 'rgba(238,242,235,0.7)', accent: '#728c5a', border: 'rgba(255,255,255,0.12)', isLight: false },
+      };
+      return palettes[theme] || palettes.dark;
     }
 
     function extractDriveFolderId(url) {
@@ -1057,43 +1142,68 @@
     }
 
     function buildGalleryMarkup(g, isPreview = false) {
-      const isLight = g.theme === 'light';
-      const bg = isLight ? 'bg-[#f7f4ec] text-[#111]' : 'bg-obsidian text-ivory';
-      const sub = isLight ? 'text-neutral-600' : 'text-ivory/70';
+      const pal = getThemePalette(g.theme);
       const gap = g.gridGap ?? 4;
+      const coverHD = getHighResCoverUrl(g.coverUrl || SAMPLE_PHOTOS[0].lq);
+      const coverStyle = g.coverStyle || 'center';
+      const aspectClass = g.gridOrientation === 'horizontal' ? 'aspect-[4/3]' : 'aspect-[4/5]';
+      const colClass = g.gridSize === 'large'
+        ? (previewDevice === 'mobile' && isPreview ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')
+        : (previewDevice === 'mobile' && isPreview ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4');
       const photos = isPreview ? (g.photos || []).slice(0, 12) : (g.photos || []).slice(0, renderedCount);
       const ytId = extractYouTubeId(g.youtubeUrl);
 
-      return `
-        <div class="${bg} min-h-full">
-          <!-- Hero Cover -->
-          <section class="relative ${isPreview ? 'h-64' : 'h-[82vh]'} w-full overflow-hidden flex items-center justify-center text-center">
-            <img src="${g.coverUrl || SAMPLE_PHOTOS[0].lq}" style="object-position:${g.focalX ?? 50}% ${g.focalY ?? 40}%" class="absolute inset-0 w-full h-full object-cover" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/40"></div>
-            <div class="relative z-10 px-6 max-w-2xl">
-              <p class="text-[10px] sm:text-xs tracking-[0.35em] uppercase text-gold mb-2">${g.category}</p>
+      let heroHtml = '';
+      if (coverStyle === 'novel') {
+        heroHtml = `
+          <section class="grid grid-cols-1 md:grid-cols-2 ${isPreview ? 'h-64' : 'min-h-[78vh]'}" style="background:${pal.bg};">
+            <div class="flex flex-col items-center justify-center text-center px-8 py-12">
+              <p class="text-[10px] tracking-[0.35em] uppercase mb-3" style="color:${pal.accent}">${g.category}</p>
+              <h1 class="${getFontClass(g.font)} ${isPreview ? 'text-2xl' : 'text-4xl sm:text-5xl'} mb-3" style="color:${pal.text}">${g.title}</h1>
+              <p class="text-xs sm:text-sm" style="color:${pal.sub}">${g.date || ''}</p>
+            </div>
+            <div class="relative overflow-hidden ${isPreview ? 'h-64' : 'min-h-[45vh]'}">
+              <img src="${coverHD}" style="object-position:${g.focalX ?? 50}% ${g.focalY ?? 40}%" class="absolute inset-0 w-full h-full object-cover" />
+            </div>
+          </section>`;
+      } else {
+        const alignClass = coverStyle === 'left' ? 'items-end justify-start text-left pb-12 sm:pb-16' : 'items-center justify-center text-center';
+        heroHtml = `
+          <section class="relative ${isPreview ? 'h-64' : 'h-[82vh]'} w-full overflow-hidden flex ${alignClass}">
+            <img src="${coverHD}" style="object-position:${g.focalX ?? 50}% ${g.focalY ?? 40}%" class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/35"></div>
+            ${coverStyle === 'frame' ? '<div class="absolute inset-5 sm:inset-8 border border-white/60 pointer-events-none"></div>' : ''}
+            <div class="relative z-10 px-6 sm:px-12 max-w-3xl">
+              ${coverStyle === 'line' ? '<div class="w-16 h-[1px] bg-white/70 mx-auto mb-5"></div>' : ''}
+              <p class="text-[10px] sm:text-xs tracking-[0.35em] uppercase mb-2" style="color:${pal.isLight ? '#f7f4ec' : pal.accent}">${g.category}</p>
               <h1 class="${getFontClass(g.font)} ${isPreview ? 'text-3xl' : 'text-4xl sm:text-6xl'} text-white mb-2">${g.title}</h1>
               <p class="text-xs sm:text-sm text-white/80">${g.date || ''}</p>
+              ${coverStyle === 'line' ? '<div class="w-16 h-[1px] bg-white/70 mx-auto mt-5"></div>' : ''}
             </div>
-          </section>
+          </section>`;
+      }
+
+      return `
+        <div class="min-h-full" style="background:${pal.bg}; color:${pal.text};">
+          ${heroHtml}
 
           <!-- Chapters Bar -->
           ${(g.chapters || []).length ? `
-            <div class="flex flex-wrap items-center justify-center gap-4 px-4 py-4 border-b ${isLight ? 'border-black/10' : 'border-white/10'} text-[11px] uppercase tracking-[0.2em]">
-              ${g.chapters.map(c => `<span class="${sub}">${c}</span>`).join('')}
+            <div class="flex flex-wrap items-center justify-center gap-4 px-4 py-4 border-b text-[11px] uppercase tracking-[0.2em]" style="border-color:${pal.border};">
+              ${g.chapters.map(c => `<span style="color:${pal.sub}">${c}</span>`).join('')}
             </div>
           ` : ''}
 
           <!-- Client Action Bar -->
           ${!isPreview ? `
-            <div class="sticky top-0 z-30 ${isLight ? 'bg-[#f7f4ec]/95 border-black/10' : 'bg-obsidian/95 border-white/10'} backdrop-blur-md border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-              <span class="font-serif text-lg tracking-wider text-gold">JS</span>
+            <div class="sticky top-0 z-30 backdrop-blur-md border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2" style="background:${pal.bg}f0; border-color:${pal.border};">
+              <span class="font-serif text-lg tracking-wider" style="color:${pal.accent}">JS</span>
               <div class="flex flex-wrap items-center gap-2">
                 <button onclick="sendFavoritesWhatsApp()" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[11px] font-semibold uppercase tracking-wider transition">
                   ♥ Enviar Favoritas (<span id="fav-count">${favorites.size}</span>)
                 </button>
                 ${!g.downloadsLocked ? `
-                  <button onclick="openDownloadModal()" class="px-3.5 py-1.5 rounded-full ${isLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-ivory'} border ${isLight ? 'border-black/15' : 'border-gold/40'} text-[11px] font-semibold uppercase tracking-wider transition">
+                  <button onclick="openDownloadModal()" class="px-3.5 py-1.5 rounded-full border text-[11px] font-semibold uppercase tracking-wider transition" style="border-color:${pal.accent}; color:${pal.text};">
                     ↓ Descargar Fotos
                   </button>
                 ` : ''}
@@ -1112,10 +1222,10 @@
 
           <!-- Masonry / Grid con bordes cuadrados y gap exacto -->
           <div class="w-full mx-auto" style="padding:${gap}px;">
-            <div class="grid ${previewDevice === 'mobile' && isPreview ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}" style="gap:${gap}px;">
+            <div class="grid ${colClass}" style="gap:${gap}px;">
               ${photos.map((p, idx) => `
                 <div class="relative overflow-hidden rounded-none group cursor-pointer ${isPreview ? '' : 'reveal-photo'}" onclick="${isPreview ? '' : `openLightbox(${idx})`}">
-                  <img src="${p.lq}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[4/5] object-cover rounded-none transition duration-700 group-hover:scale-105" />
+                  <img src="${p.lq}" loading="lazy" decoding="async" fetchpriority="low" class="w-full ${aspectClass} object-cover rounded-none transition duration-700 group-hover:scale-105" />
                   ${!isPreview ? `
                     <div class="absolute top-2 right-2 flex items-center gap-1.5">
                       ${!g.downloadsLocked ? `
@@ -1132,13 +1242,13 @@
               `).join('')}
             </div>
             ${!isPreview && (g.photos || []).length > renderedCount ? `
-              <div id="infinite-sentinel" class="py-10 text-center text-[11px] uppercase tracking-widest ${sub}">
+              <div id="infinite-sentinel" class="py-10 text-center text-[11px] uppercase tracking-widest" style="color:${pal.sub}">
                 Cargando más recuerdos...
               </div>
             ` : ''}
             ${!isPreview && (g.photos || []).length > 0 && renderedCount >= (g.photos || []).length ? `
-              <div class="py-14 flex flex-col items-center justify-center gap-4 border-t ${isLight ? 'border-black/10' : 'border-white/10'} mt-6">
-                <p class="text-[11px] uppercase tracking-[0.25em] ${sub}">Has llegado al final de la colección</p>
+              <div class="py-14 flex flex-col items-center justify-center gap-4 border-t mt-6" style="border-color:${pal.border};">
+                <p class="text-[11px] uppercase tracking-[0.25em]" style="color:${pal.sub}">Has llegado al final de la colección</p>
                 <button onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="px-6 py-2.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider shadow-lg transition">
                   ↑ Volver al inicio
                 </button>
@@ -1189,11 +1299,19 @@
 
       renderClientGallery();
 
-      if (activeGallery.consentRequired) {
+      const gKey = activeGallery.slug || activeGallery.id || 'default';
+      let consentDone = false;
+      let reviewClicked = false;
+      try {
+        consentDone = localStorage.getItem('js_consent_ok_' + gKey) === '1';
+        reviewClicked = localStorage.getItem('js_review_clicked_' + gKey) === '1';
+      } catch (e) {}
+
+      if (activeGallery.consentRequired && !consentDone) {
         document.getElementById('txt-consent-data').textContent = activeGallery.consentDataText;
         document.getElementById('txt-consent-image').textContent = activeGallery.consentImageText;
         document.getElementById('consent-modal').classList.remove('hidden');
-      } else if (activeGallery.googleReviewEnabled) {
+      } else if (activeGallery.googleReviewEnabled && !reviewClicked) {
         showGoogleReviewModal();
       }
     }
@@ -1234,17 +1352,92 @@
     }
 
     function acceptConsent() {
-      if (!document.getElementById('chk-consent-data').checked) {
+      const dataOk = document.getElementById('chk-consent-data').checked;
+      if (!dataOk) {
         return showToast('Debes aceptar el tratamiento de datos para continuar', '⚠');
       }
+      const imageOk = document.getElementById('chk-consent-image').checked;
+      const name = (document.getElementById('inp-consent-name')?.value || '').trim() || 'Cliente';
+      const docNum = (document.getElementById('inp-consent-doc')?.value || '').trim() || 'No especificado';
+
+      const receipt = {
+        galleryTitle: activeGallery?.title || 'Galería',
+        gallerySlug: activeGallery?.slug || activeGallery?.id || '',
+        name,
+        document: docNum,
+        acceptedData: dataOk,
+        acceptedImage: imageOk,
+        acceptedAt: new Date().toLocaleString('es-CO'),
+        userAgent: navigator.userAgent
+      };
+
+      try {
+        const key = 'js_studio_consents';
+        const prev = JSON.parse(localStorage.getItem(key) || '[]');
+        prev.unshift(receipt);
+        localStorage.setItem(key, JSON.stringify(prev));
+        const gKey = activeGallery?.slug || activeGallery?.id || 'default';
+        localStorage.setItem('js_consent_ok_' + gKey, '1');
+      } catch (e) {}
+
       document.getElementById('consent-modal').classList.add('hidden');
-      if (activeGallery.googleReviewEnabled) showGoogleReviewModal();
+      showToast('Constancia registrada correctamente', '✓');
+      let reviewClicked = false;
+      try {
+        const gKey = activeGallery?.slug || activeGallery?.id || 'default';
+        reviewClicked = localStorage.getItem('js_review_clicked_' + gKey) === '1';
+      } catch (e) {}
+      if (activeGallery.googleReviewEnabled && !reviewClicked) showGoogleReviewModal();
+    }
+
+    function downloadConsentReceipts() {
+      let list = [];
+      try {
+        list = JSON.parse(localStorage.getItem('js_studio_consents') || '[]');
+      } catch (e) {}
+      if (!list.length) {
+        return showToast('Aún no hay constancias registradas en este navegador', 'ℹ');
+      }
+      const lines = [
+        '=========================================================',
+        'CONSTANCIA DE AUTORIZACIÓN DE DATOS Y USO DE IMAGEN',
+        'JS Studio — Jhonatan Sanchez Quintero (Ley 1581 de 2012)',
+        '=========================================================',
+        ''
+      ];
+      list.forEach((r, i) => {
+        lines.push(`#${i + 1} | Álbum: ${r.galleryTitle}`);
+        lines.push(`Nombre: ${r.name}`);
+        lines.push(`Documento: ${r.document}`);
+        lines.push(`Fecha y hora: ${r.acceptedAt}`);
+        lines.push(`Tratamiento de datos: ${r.acceptedData ? 'ACEPTADO' : 'NO'}`);
+        lines.push(`Uso de imagen: ${r.acceptedImage ? 'ACEPTADO' : 'NO'}`);
+        lines.push('---------------------------------------------------------');
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `constancias-js-studio-${Date.now()}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Archivo de constancias descargado', '↓');
     }
 
     function showGoogleReviewModal() {
       document.getElementById('grm-msg').textContent = activeGallery.googleReviewMessage;
       document.getElementById('grm-link').href = activeGallery.googleReviewUrl || DEFAULT_GOOGLE_REVIEW_URL;
       document.getElementById('google-review-modal').classList.remove('hidden');
+    }
+    function markGoogleReviewClicked() {
+      try {
+        const gKey = activeGallery?.slug || activeGallery?.id || 'default';
+        localStorage.setItem('js_review_clicked_' + gKey, '1');
+      } catch (e) {}
+      closeGoogleReviewModal();
+      showToast('¡Gracias por tu calificación!', '★');
     }
     function closeGoogleReviewModal() {
       document.getElementById('google-review-modal').classList.add('hidden');
