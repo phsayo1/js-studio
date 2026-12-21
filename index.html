@@ -12,6 +12,16 @@
   <meta property="og:description" content="Explora tu colección fotográfica en alta calidad, selecciona tus favoritas y descarga tus recuerdos." />
   <meta name="theme-color" content="#0a0a0c" />
 
+  <script>
+    // Si la URL es de un cliente (?g=... o /g/...), ocultar el panel de creador desde el primer milisegundo
+    if (window.location.search.includes('g=') || window.location.pathname.includes('/g/')) {
+      document.documentElement.classList.add('is-client-link');
+    }
+  </script>
+  <style>
+    html.is-client-link #studio-view { display: none !important; }
+  </style>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1861,10 +1871,11 @@
         document.getElementById('studio-view').classList.add('hidden');
         document.getElementById('client-view').classList.remove('hidden');
         document.getElementById('client-root').innerHTML = `
-          <div class="min-h-screen flex flex-col items-center justify-center text-center px-6 bg-obsidian text-ivory">
-            <div class="w-14 h-14 rounded-full border border-gold/60 flex items-center justify-center font-serif text-2xl text-gold mb-4">JS</div>
-            <h2 class="font-serif text-3xl mb-2">Galería en preparación</h2>
-            <p class="text-sm text-ivory/60 max-w-md">No encontramos este álbum o aún no ha sido publicado. Pide al fotógrafo que vuelva a compartir el enlace.</p>
+          <div class="min-h-screen flex flex-col items-center justify-center text-center px-6 bg-obsidian text-ivory gap-4">
+            <div class="w-14 h-14 rounded-full border border-gold/60 flex items-center justify-center font-serif text-2xl text-gold">JS</div>
+            <h2 class="font-serif text-3xl">Galería en preparación</h2>
+            <p class="text-sm text-ivory/60 max-w-md">No encontramos el álbum <b>${slug}</b> en la nube o aún no ha sido publicado. Abre el editor y pulsa <b>Publicar</b>.</p>
+            <button onclick="location.reload()" class="px-5 py-2 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">Reintentar</button>
           </div>`;
         return;
       }
