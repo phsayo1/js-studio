@@ -1,0 +1,4 @@
+[[redirects]]
+from = "/g/*"
+to = "/.netlify/functions/gallery?slug=:splat"
+status = 200

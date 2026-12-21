@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JS Studio — Client Gallery</title>
+  <!-- Favicon dorado SVG -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230c0c0f' stroke='%23d4af37' stroke-width='4'/%3E%3Ctext x='50%25' y='54%25' font-family='Georgia,serif' font-size='44' fill='%23d4af37' text-anchor='middle' dominant-baseline='middle'%3EJS%3C/text%3E%3C/svg%3E" />
+  <!-- Open Graph / WhatsApp Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="JS Studio — Galería de Cliente" />
+  <meta property="og:description" content="Explora tu colección fotográfica en alta calidad, selecciona tus favoritas y descarga tus recuerdos." />
+  <meta name="theme-color" content="#0a0a0c" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0a0a0c',
+            charcoal: '#121216',
+            gold: '#d4af37',
+            'gold-soft': '#e6c96b',
+            ivory: '#f7f4ec',
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            playfair: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+            inter: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #0a0a0c;
+      color: #f7f4ec;
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    /* Animación suave de difuminado hacia arriba al hacer scroll */
+    .reveal-photo {
+      opacity: 0;
+      transform: translateY(26px);
+      filter: blur(4px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+      content-visibility: auto;
+      contain-intrinsic-size: 280px 360px;
+    }
+    .reveal-photo.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0a0c; }
+    ::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.35); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(212,175,55,0.65); }
+
+    /* Focal point picker */
+    .focal-dot {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: 2px solid #d4af37;
+      background: rgba(10, 10, 12, 0.55);
+      box-shadow: 0 0 0 4px rgba(212,175,55,0.22);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-ivory min-h-screen">
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="flex items-center gap-2.5 px-5 py-3 rounded-full bg-charcoal/95 border border-gold/40 shadow-2xl backdrop-blur-md text-xs sm:text-sm text-ivory">
+      <span id="toast-icon" class="text-gold">✦</span>
+      <span id="toast-msg">Listo</span>
+    </div>
+  </div>
+
+  <!-- ==================== STUDIO DASHBOARD ==================== -->
+  <div id="studio-view" class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full border border-gold/60 bg-charcoal flex items-center justify-center font-serif text-lg text-gold tracking-wider">JS</div>
+          <div>
+            <h1 class="font-serif text-xl leading-none text-ivory">JS Studio</h1>
+            <p class="text-[10px] tracking-[0.22em] uppercase text-gold/80 mt-0.5">Client Gallery Builder</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-ivory/70">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Chinchiná · Eje Cafetero
+          </span>
+          <button onclick="createNewGallery()" class="px-4 py-2 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold tracking-wider uppercase transition">
+            + Crear Galería
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dashboard Grid -->
+    <main id="dashboard-panel" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.25em] text-gold mb-1">Panel de Creador</p>
+          <h2 class="font-serif text-3xl sm:text-4xl text-ivory">Mis Galerías</h2>
+        </div>
+        <p id="gallery-count" class="text-xs text-ivory/50">0 galerías · Jhonatan Sanchez Quintero</p>
+      </div>
+
+      <div id="galleries-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </main>
+
+    <!-- ==================== EDITOR VIEW ==================== -->
+    <section id="editor-panel" class="hidden flex-1 flex flex-col">
+      <!-- Editor Toolbar -->
+      <div class="bg-charcoal border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button onclick="closeEditor()" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-xs text-ivory/80 transition">
+            ← Volver
+          </button>
+          <span id="editor-title-label" class="font-serif text-lg text-ivory truncate max-w-[180px] sm:max-w-xs">Nuevo Álbum</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openDraftInClientMode()" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-ivory transition">
+            Ver como Cliente
+          </button>
+          <button onclick="shareDraftWhatsApp()" class="px-3 py-1.5 rounded-full bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-medium transition">
+            Enviar por WhatsApp
+          </button>
+          <button onclick="publishAndCopyUrl()" class="px-4 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">
+            Guardar y Copiar URL
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor Two-Column Layout -->
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-130px)]">
+        <!-- Left Sidebar Controls -->
+        <aside class="lg:col-span-5 xl:col-span-4 bg-charcoal border-r border-white/10 flex flex-col overflow-y-auto max-h-[calc(100vh-130px)]">
+          <!-- Tabs -->
+          <div class="grid grid-cols-3 border-b border-white/10 text-xs">
+            <button id="tab-general" onclick="switchEditorTab('general')" class="py-3.5 border-b-2 border-gold text-gold font-medium">General</button>
+            <button id="tab-design" onclick="switchEditorTab('design')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Diseño & Portada</button>
+            <button id="tab-chapters" onclick="switchEditorTab('chapters')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Línea Tiempo</button>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <!-- TAB: GENERAL -->
+            <div id="epanel-general" class="space-y-4">
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Título del Álbum</label>
+                <input id="ed-title" oninput="draft.title=this.value; document.getElementById('editor-title-label').textContent=this.value||'Sin título'; renderLivePreview();" type="text" class="w-full px-3.5 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none" placeholder="Ej: XV Años — Valeria" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Categoría</label>
+                  <select id="ed-category" onchange="draft.category=this.value; renderLivePreview();" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none">
+                    <option value="XV Años">XV Años</option>
+                    <option value="Boda">Boda</option>
+                    <option value="Pre Boda">Pre Boda</option>
+                    <option value="Post Boda">Post Boda</option>
+                    <option value="Estudio">Estudio</option>
+                    <option value="Primera Comunión">Primera Comunión</option>
+                    <option value="Bautizo">Bautizo</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Fecha</label>
+                  <input id="ed-date" oninput="draft.date=this.value; renderLivePreview();" type="text" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none" placeholder="19 Diciembre 2026" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Contraseña (opcional)</label>
+                  <input id="ed-password" oninput="draft.password=this.value;" type="text" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none" placeholder="Sin clave" />
+                </div>
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Idioma Cliente</label>
+                  <select id="ed-lang" onchange="draft.lang=this.value; renderLivePreview();" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none">
+                    <option value="es">Español</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Google Drive Connection -->
+              <div class="p-4 rounded-xl bg-obsidian/70 border border-gold/25 space-y-3">
+                <p class="text-[11px] uppercase tracking-wider text-gold font-semibold">Conectar Google Drive</p>
+                <input id="ed-drive-url" oninput="draft.driveFolderUrl=this.value;" type="text" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-xs text-ivory focus:border-gold outline-none" placeholder="Enlace de carpeta pública (Lector)" />
+                <input id="ed-drive-key" type="hidden" />
+                <button onclick="loadDrivePhotosIntoDraft()" class="w-full py-2.5 rounded-lg bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">
+                  Cargar Drive
+                </button>
+                <p id="ed-drive-status" class="text-[11px] text-ivory/60">Pega el enlace público de tu carpeta de Drive y pulsa Cargar.</p>
+              </div>
+
+              <!-- Descargas y Presentación -->
+              <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-medium text-ivory">Bloquear Descargas</p>
+                    <p class="text-[11px] text-ivory/50">Activa hasta recibir el pago final</p>
+                  </div>
+                  <button id="ed-lock-btn" onclick="toggleDownloadLock()" class="relative w-12 h-7 rounded-full transition-colors duration-300 shrink-0 bg-gold">
+                    <span id="ed-lock-knob" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-obsidian transition-transform duration-300 translate-x-5 shadow"></span>
+                  </button>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                  <div>
+                    <p class="text-xs font-medium text-ivory">Permitir Presentación (Slideshow)</p>
+                    <p class="text-[11px] text-ivory/50">Reproducción automática en visor</p>
+                  </div>
+                  <button id="ed-slide-btn" onclick="toggleSlideshow()" class="relative w-12 h-7 rounded-full transition-colors duration-300 shrink-0 bg-gold">
+                    <span id="ed-slide-knob" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-obsidian transition-transform duration-300 translate-x-5 shadow"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- YouTube Video -->
+              <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-2">
+                <label class="block text-[11px] uppercase tracking-wider text-ivory/70">Video de YouTube (opcional)</label>
+                <input id="ed-yt-url" oninput="draft.youtubeUrl=this.value; updateYouTubeStatusUI(); renderLivePreview();" type="text" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-xs text-ivory focus:border-gold outline-none" placeholder="https://www.youtube.com/watch?v=..." />
+                <p id="ed-yt-status" class="text-[11px] text-ivory/50">Sin video configurado.</p>
+              </div>
+
+              <!-- Google Business Profile Reviews -->
+              <div class="p-4 rounded-xl bg-obsidian/70 border border-gold/25 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-semibold text-gold">Reseñas Google Business</p>
+                    <p class="text-[11px] text-ivory/50">Pedir 5 estrellas al abrir la galería</p>
+                  </div>
+                  <button id="ed-google-btn" onclick="toggleGoogleReview()" class="relative w-12 h-7 rounded-full transition-colors duration-300 shrink-0 bg-gold">
+                    <span id="ed-google-knob" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-obsidian transition-transform duration-300 translate-x-5 shadow"></span>
+                  </button>
+                </div>
+                <input id="ed-google-url" oninput="draft.googleReviewUrl=this.value;" type="text" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-xs text-ivory focus:border-gold outline-none" />
+                <textarea id="ed-google-msg" oninput="draft.googleReviewMessage=this.value;" rows="2" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-xs text-ivory focus:border-gold outline-none"></textarea>
+              </div>
+
+              <!-- Ley 1581 de 2012 -->
+              <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="text-xs font-semibold text-ivory">Tratamiento de Datos y Uso de Imagen</p>
+                    <p class="text-[11px] text-ivory/50">Ley 1581 de 2012 (Colombia)</p>
+                  </div>
+                  <button id="ed-consent-btn" onclick="toggleConsentRequired()" class="relative w-12 h-7 rounded-full transition-colors duration-300 shrink-0 bg-gold">
+                    <span id="ed-consent-knob" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-obsidian transition-transform duration-300 translate-x-5 shadow"></span>
+                  </button>
+                </div>
+                <textarea id="ed-consent-data" oninput="draft.consentDataText=this.value;" rows="2" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-[11px] text-ivory/90 focus:border-gold outline-none"></textarea>
+                <textarea id="ed-consent-image" oninput="draft.consentImageText=this.value;" rows="2" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-[11px] text-ivory/90 focus:border-gold outline-none"></textarea>
+              </div>
+            </div>
+
+            <!-- TAB: DESIGN -->
+            <div id="epanel-design" class="hidden space-y-5">
+              <!-- Focal Point Picker -->
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-[11px] uppercase tracking-wider text-ivory/60">Foto de Portada & Punto de Enfoque</label>
+                  <span id="focal-coords" class="text-[11px] text-gold font-mono">50% · 40%</span>
+                </div>
+                <div id="focal-picker" class="relative w-full h-44 rounded-lg overflow-hidden border border-gold/40 cursor-crosshair bg-obsidian select-none">
+                  <img id="focal-img" src="" alt="Portada" class="w-full h-full object-cover pointer-events-none" />
+                  <div id="focal-dot" class="focal-dot" style="left:50%; top:40%;"></div>
+                </div>
+                <p class="text-[11px] text-ivory/50 mt-1.5">Haz clic o arrastra sobre la imagen para centrar el encuadre en celular.</p>
+              </div>
+
+              <!-- Selector visual de miniaturas para portada -->
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Elegir foto de portada desde tu álbum</label>
+                <div id="cover-thumbnails" class="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+              </div>
+
+              <!-- Tipografía -->
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Tipografía Editorial</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="setDraftField('font','serif')" data-font="serif" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
+                    <div class="font-serif text-lg">Serif</div>
+                    <div class="text-[10px] text-ivory/50">Clásica y elegante</div>
+                  </button>
+                  <button onclick="setDraftField('font','playfair')" data-font="playfair" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
+                    <div class="font-playfair text-base">Modern</div>
+                    <div class="text-[10px] text-ivory/50">Sofisticada</div>
+                  </button>
+                  <button onclick="setDraftField('font','sans')" data-font="sans" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
+                    <div class="font-sans font-semibold text-sm">Sans</div>
+                    <div class="text-[10px] text-ivory/50">Neutra y limpia</div>
+                  </button>
+                  <button onclick="setDraftField('font','inter')" data-font="inter" class="font-btn p-3 rounded-lg border border-white/15 bg-obsidian text-left hover:border-gold/60 transition">
+                    <div class="font-inter tracking-widest uppercase text-xs font-medium">Subtle</div>
+                    <div class="text-[10px] text-ivory/50">Minimalista</div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Paleta de Color -->
+              <div>
+                <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Paleta de Color</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="setDraftField('theme','dark')" class="p-2.5 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 text-xs hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#0a0a0c] border border-gold"></span> Oscuro (Oro)
+                  </button>
+                  <button onclick="setDraftField('theme','light')" class="p-2.5 rounded-lg border border-white/15 bg-obsidian flex items-center gap-2 text-xs hover:border-gold">
+                    <span class="w-4 h-4 rounded-full bg-[#f7f4ec] border border-neutral-400"></span> Claro Editorial
+                  </button>
+                </div>
+              </div>
+
+              <!-- Control exacto de espaciado entre fotos -->
+              <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label class="text-[11px] uppercase tracking-wider text-ivory/70">Espacio entre fotos</label>
+                  <span id="gap-value-label" class="text-xs font-mono text-gold font-semibold">4px</span>
+                </div>
+                <input id="ed-grid-gap" type="range" min="0" max="32" step="2" value="4" oninput="draft.gridGap=Number(this.value); document.getElementById('gap-value-label').textContent=this.value+'px'; renderLivePreview();" class="w-full accent-gold cursor-pointer" />
+                <div class="flex justify-between text-[10px] text-ivory/40">
+                  <span>0px (Unidas)</span>
+                  <span>16px</span>
+                  <span>32px (Amplio)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB: CHAPTERS -->
+            <div id="epanel-chapters" class="hidden space-y-4">
+              <p class="text-xs text-ivory/60">Organiza la línea de tiempo de tu evento (ej: Pre Boda, Maquillaje, Ceremonia, Fiesta).</p>
+              <div class="flex gap-2">
+                <input id="new-chapter-input" type="text" class="flex-1 px-3 py-2 rounded-lg bg-obsidian border border-white/15 text-xs text-ivory focus:border-gold outline-none" placeholder="Ej: Ceremonia" />
+                <button onclick="addChapter()" class="px-4 py-2 rounded-lg bg-gold text-obsidian text-xs font-semibold">Agregar</button>
+              </div>
+              <div id="chapters-list" class="space-y-2"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Live Preview -->
+        <div class="lg:col-span-7 xl:col-span-8 bg-[#070709] flex flex-col">
+          <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+            <span class="text-[11px] uppercase tracking-wider text-ivory/50">Vista Previa en Vivo</span>
+            <div class="flex items-center gap-1 bg-charcoal p-1 rounded-full border border-white/10">
+              <button id="prev-pc-btn" onclick="setPreviewDevice('pc')" class="px-3 py-1 rounded-full bg-gold text-obsidian text-[11px] font-semibold">PC</button>
+              <button id="prev-mob-btn" onclick="setPreviewDevice('mobile')" class="px-3 py-1 rounded-full text-ivory/70 text-[11px]">Celular</button>
+            </div>
+          </div>
+          <div class="flex-1 p-4 sm:p-6 overflow-y-auto flex justify-center items-start">
+            <div id="preview-frame" class="w-full transition-all duration-300 border border-white/10 rounded-xl overflow-hidden shadow-2xl bg-obsidian"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== CLIENT GALLERY VIEW ==================== -->
+  <div id="client-view" class="hidden min-h-screen flex flex-col">
+    <div id="client-root" class="flex-1"></div>
+  </div>
+
+  <!-- ==================== LIGHTBOX MODAL ==================== -->
+  <div id="lightbox" class="hidden fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex flex-col">
+    <div class="px-4 sm:px-6 h-16 flex items-center justify-between border-b border-white/10">
+      <div class="text-xs sm:text-sm text-ivory/80 font-mono" id="lb-caption">1 / 10</div>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="lb-slide-btn" onclick="toggleLightboxSlideshow()" class="hidden px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-ivory transition">▶ Presentación</button>
+        <button id="lb-fav-btn" onclick="toggleFavoriteCurrent()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-ivory transition">♡ Favorita</button>
+        <button id="lb-dl-btn" onclick="downloadCurrentPhoto()" class="px-3 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold transition">Descargar</button>
+        <button onclick="closeLightbox()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-lg flex items-center justify-center">×</button>
+      </div>
+    </div>
+    <div class="flex-1 relative flex items-center justify-center p-4 overflow-hidden">
+      <button onclick="navigateLightbox(-1)" class="absolute left-3 sm:left-6 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 border border-white/15 text-ivory text-xl flex items-center justify-center z-10">‹</button>
+      <img id="lb-img" src="" alt="Foto" class="max-h-full max-w-full object-contain select-none" />
+      <button onclick="navigateLightbox(1)" class="absolute right-3 sm:right-6 w-11 h-11 rounded-full bg-black/50 hover:bg-black/80 border border-white/15 text-ivory text-xl flex items-center justify-center z-10">›</button>
+    </div>
+  </div>
+
+  <!-- ==================== GOOGLE REVIEW MODAL ==================== -->
+  <div id="google-review-modal" class="hidden fixed inset-0 z-[110] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full rounded-2xl bg-charcoal border border-gold/40 p-6 sm:p-8 text-center shadow-2xl">
+      <div class="text-gold text-2xl tracking-widest mb-3">★★★★★</div>
+      <h3 class="font-serif text-2xl sm:text-3xl text-ivory mb-2">Tu opinión es muy valiosa</h3>
+      <p id="grm-msg" class="text-sm text-ivory/75 mb-6 leading-relaxed">¿Disfrutaste tu experiencia con JS Photography? Déjanos tu calificación con estrellas en Google.</p>
+      <a id="grm-link" href="https://g.page/r/Car4MrAOhLHYEBM/review" target="_blank" rel="noopener noreferrer" onclick="closeGoogleReviewModal()" class="block w-full py-3 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider mb-3 transition">
+        Calificar en Google ⭐
+      </a>
+      <button onclick="closeGoogleReviewModal()" class="text-xs text-ivory/50 hover:text-ivory underline">Seguir viendo mi galería</button>
+    </div>
+  </div>
+
+  <!-- ==================== CONSENT MODAL (LEY 1581) ==================== -->
+  <div id="consent-modal" class="hidden fixed inset-0 z-[115] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="max-w-lg w-full rounded-2xl bg-charcoal border border-gold/40 p-6 sm:p-8 shadow-2xl space-y-5">
+      <div class="text-center">
+        <div class="w-12 h-12 mx-auto rounded-full border border-gold/60 flex items-center justify-center font-serif text-xl text-gold mb-3">JS</div>
+        <h3 class="font-serif text-2xl text-ivory">Autorización de Datos y Uso de Imagen</h3>
+        <p class="text-xs text-ivory/50 mt-1">Conforme a la Ley 1581 de 2012 (Colombia)</p>
+      </div>
+      <div class="space-y-3 text-xs text-ivory/80 bg-obsidian/70 border border-white/10 rounded-xl p-4">
+        <label class="flex items-start gap-3 cursor-pointer">
+          <input id="chk-consent-data" type="checkbox" class="mt-0.5 accent-gold w-4 h-4 shrink-0" />
+          <span id="txt-consent-data"></span>
+        </label>
+        <label class="flex items-start gap-3 cursor-pointer pt-2 border-t border-white/10">
+          <input id="chk-consent-image" type="checkbox" class="mt-0.5 accent-gold w-4 h-4 shrink-0" />
+          <span id="txt-consent-image"></span>
+        </label>
+      </div>
+      <button onclick="acceptConsent()" class="w-full py-3 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">
+        Aceptar y Entrar a la Galería
+      </button>
+    </div>
+  </div>
+
+  <!-- Firebase Firestore SDK (conexión directa para URLs cortas tipo Pixieset) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFYI0FjGrl3FtyAGi71qF4vFy7u76PhkA",
+      authDomain: "js-studio-3aef5.firebaseapp.com",
+      projectId: "js-studio-3aef5",
+      storageBucket: "js-studio-3aef5.firebasestorage.app",
+      messagingSenderId: "462825343263",
+      appId: "1:462825343263:web:80460ef82927e0fe90482a"
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const fbDb = getFirestore(fbApp);
+
+    // Expone funciones globales para guardar y leer galerías por slug corto
+    window.fbSaveGallery = async function(slug, data) {
+      const ref = doc(fbDb, 'galleries', slug);
+      await setDoc(ref, {
+        ...data,
+        updatedAt: Date.now()
+      }, { merge: true });
+      return `${window.PUBLIC_BASE_URL || 'https://voluble-starlight-71403b.netlify.app'}/g/${slug}`;
+    };
+
+    window.fbLoadGallery = async function(slug) {
+      const ref = doc(fbDb, 'galleries', slug);
+      const snap = await getDoc(ref);
+      return snap.exists() ? snap.data() : null;
+    };
+  </script>
+
+  <script>
+    /* =====================================================================
+       CONFIGURACIÓN GLOBAL POR DEFECTO
+       ===================================================================== */
+    const PUBLIC_BASE_URL = 'https://voluble-starlight-71403b.netlify.app';
+    window.PUBLIC_BASE_URL = PUBLIC_BASE_URL;
+    const DEFAULT_GOOGLE_REVIEW_URL = 'https://g.page/r/Car4MrAOhLHYEBM/review';
+    const DEFAULT_WHATSAPP = '573222866043';
+    // API Key fija de Google Drive (reemplázala por tu clave AIza... de Google Cloud si usas una diferente)
+    const DEFAULT_DRIVE_API_KEY = 'AIzaSyAFYI0FjGrl3FtyAGi71qF4vFy7u76PhkA';
+    const STORAGE_KEY = 'js_studio_galleries_v3';
+
+    let galleries = [];
+    let draft = null;
+    let activeGallery = null;
+    let favorites = new Set();
+    let lbIndex = 0;
+    let lbTimer = null;
+    let previewDevice = 'pc';
+    let renderedCount = 36;
+    let scrollObserver = null;
+
+    const SAMPLE_PHOTOS = [
+      { id: 's1', name: 'JS_0101.jpg', lq: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=90' },
+      { id: 's2', name: 'JS_0102.jpg', lq: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1800&q=90' },
+      { id: 's3', name: 'JS_0103.jpg', lq: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1800&q=90' },
+      { id: 's4', name: 'JS_0104.jpg', lq: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1800&q=90' },
+      { id: 's5', name: 'JS_0105.jpg', lq: 'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=1800&q=90' },
+      { id: 's6', name: 'JS_0106.jpg', lq: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1800&q=90' }
+    ];
+
+    function makeDefaultGallery() {
+      return {
+        id: 'g_' + Date.now(),
+        title: 'XV Años — Valeria',
+        category: 'XV Años',
+        date: '19 Diciembre 2026',
+        password: '',
+        lang: 'es',
+        font: 'serif',
+        theme: 'dark',
+        gridGap: 4,
+        coverUrl: SAMPLE_PHOTOS[0].lq,
+        focalX: 50,
+        focalY: 40,
+        driveFolderUrl: '',
+        driveApiKey: DEFAULT_DRIVE_API_KEY,
+        youtubeUrl: '',
+        downloadsLocked: true,
+        slideshowEnabled: true,
+        googleReviewEnabled: true,
+        googleReviewUrl: DEFAULT_GOOGLE_REVIEW_URL,
+        googleReviewMessage: '¿Disfrutaste tu experiencia con JS Photography? Tu opinión nos ayuda a seguir creando recuerdos inolvidables. Califícanos con estrellas en Google.',
+        consentRequired: true,
+        consentDataText: 'Autorizo el tratamiento de mis datos personales por parte de Jhonatan Sanchez Photography conforme a la Ley 1581 de 2012.',
+        consentImageText: 'Autorizo el uso del material fotográfico con fines de portafolio, redes sociales y publicidad del estudio.',
+        chapters: ['Preparación', 'Ceremonia', 'Fiesta'],
+        photos: [...SAMPLE_PHOTOS]
+      };
+    }
+
+    function showToast(msg, icon = '✦') {
+      const toast = document.getElementById('toast');
+      const iconEl = document.getElementById('toast-icon');
+      const msgEl = document.getElementById('toast-msg');
+      if (!toast || !iconEl || !msgEl) return;
+      iconEl.textContent = icon;
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    }
+
+    function saveDraftToGalleries() {
+      if (!draft) return;
+      const idx = galleries.findIndex(g => g.id === draft.id);
+      if (idx >= 0) galleries[idx] = JSON.parse(JSON.stringify(draft));
+      else galleries.unshift(JSON.parse(JSON.stringify(draft)));
+      saveGalleries();
+    }
+
+    function getFontClass(font) {
+      if (font === 'playfair') return 'font-playfair';
+      if (font === 'sans') return 'font-sans';
+      if (font === 'inter') return 'font-inter tracking-wider uppercase';
+      return 'font-serif';
+    }
+
+    function extractDriveFolderId(url) {
+      if (!url) return '';
+      const m = url.match(/folders\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+      return m ? m[1] : url.trim();
+    }
+
+    function extractYouTubeId(url) {
+      if (!url) return '';
+      const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : '';
+    }
+
+    /* =====================================================================
+       PERSISTENCIA Y URL COMPACTA
+       ===================================================================== */
+    function loadGalleries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        galleries = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        galleries = [];
+      }
+      if (!galleries.length) {
+        galleries = [makeDefaultGallery()];
+        saveGalleries();
+      }
+    }
+
+    function saveGalleries() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(galleries));
+      } catch (e) {}
+    }
+
+    // Convierte un título como "XV Años — Valeria" en "xv-anos-valeria"
+    function createGallerySlug(title, fallbackId) {
+      const base = (title || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return base || fallbackId || ('galeria-' + Date.now());
+    }
+
+    function getShortGalleryUrl(g) {
+      const slug = g.slug || createGallerySlug(g.title, g.id);
+      return `${PUBLIC_BASE_URL}/g/${slug}`;
+    }
+
+    async function saveGalleryToCloud(g) {
+      const slug = g.slug || createGallerySlug(g.title, g.id);
+      g.slug = slug;
+      if (typeof window.fbSaveGallery !== 'function') {
+        throw new Error('Firebase aún está cargando, intenta en un segundo.');
+      }
+      const payload = {
+        slug,
+        title: g.title || 'Galería',
+        category: g.category || 'Sesión',
+        date: g.date || '',
+        password: g.password || '',
+        lang: g.lang || 'es',
+        font: g.font || 'serif',
+        theme: g.theme || 'dark',
+        gridGap: g.gridGap ?? 4,
+        coverUrl: g.coverUrl || SAMPLE_PHOTOS[0].lq,
+        focalX: g.focalX ?? 50,
+        focalY: g.focalY ?? 40,
+        youtubeUrl: g.youtubeUrl || '',
+        downloadsLocked: Boolean(g.downloadsLocked),
+        slideshowEnabled: g.slideshowEnabled !== false,
+        googleReviewEnabled: g.googleReviewEnabled !== false,
+        googleReviewUrl: g.googleReviewUrl || DEFAULT_GOOGLE_REVIEW_URL,
+        googleReviewMessage: g.googleReviewMessage || '',
+        consentRequired: g.consentRequired !== false,
+        consentDataText: g.consentDataText || '',
+        consentImageText: g.consentImageText || '',
+        driveFolderUrl: g.driveFolderUrl || '',
+        driveApiKey: g.driveApiKey || '',
+        chapters: g.chapters || [],
+        // Si usa Drive en tiempo real, no saturamos Firestore con miles de URLs
+        photos: (g.driveFolderUrl && g.driveApiKey) ? [] : (g.photos || []).slice(0, 120)
+      };
+      return await window.fbSaveGallery(slug, payload);
+    }
+
+    function encodeGalleryUrl(g) {
+      return getShortGalleryUrl(g);
+    }
+
+    function getSlugFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('g')) return params.get('g');
+      const m = window.location.pathname.match(/\/g\/([^\/?#]+)/);
+      return m ? decodeURIComponent(m[1]) : null;
+    }
+
+    function decodeGalleryFromHash() {
+      const hash = window.location.hash || '';
+      if (!hash.startsWith('#g=')) return null;
+      try {
+        let b64 = hash.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const json = decodeURIComponent(escape(atob(b64)));
+        const c = JSON.parse(json);
+        return {
+          id: 'shared',
+          title: c.t || 'Galería',
+          category: c.c || 'Sesión',
+          date: c.d || '',
+          password: c.p || '',
+          lang: c.l || 'es',
+          font: c.f || 'serif',
+          theme: c.th || 'dark',
+          gridGap: c.gap ?? 4,
+          coverUrl: c.cv || SAMPLE_PHOTOS[0].lq,
+          focalX: c.fx ?? 50,
+          focalY: c.fy ?? 40,
+          youtubeUrl: c.yt || '',
+          downloadsLocked: Boolean(c.dl),
+          slideshowEnabled: c.sl !== 0,
+          googleReviewEnabled: c.ge !== 0,
+          googleReviewUrl: c.gu || DEFAULT_GOOGLE_REVIEW_URL,
+          googleReviewMessage: c.gm || '¿Disfrutaste tu experiencia con JS Photography? Déjanos tu reseña en Google.',
+          consentRequired: c.ce !== 0,
+          consentDataText: 'Autorizo el tratamiento de mis datos personales por parte de Jhonatan Sanchez Photography conforme a la Ley 1581 de 2012.',
+          consentImageText: 'Autorizo el uso del material fotográfico con fines de portafolio, redes sociales y publicidad del estudio.',
+          driveFolderUrl: c.df || '',
+          driveApiKey: c.dk || '',
+          chapters: c.ch || [],
+          photos: (c.ph || []).map((arr, i) => ({ id: 'p_' + i, name: arr[0], lq: arr[1], hq: arr[2] || arr[1] }))
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    /* =====================================================================
+       DASHBOARD & EDITOR
+       ===================================================================== */
+    function renderDashboard() {
+      const grid = document.getElementById('galleries-grid');
+      const count = document.getElementById('gallery-count');
+      if (!grid) return;
+      count.textContent = `${galleries.length} ${galleries.length === 1 ? 'galería' : 'galerías'} · Jhonatan Sanchez Quintero`;
+      grid.innerHTML = galleries.map(g => `
+        <article class="rounded-2xl overflow-hidden bg-charcoal border border-white/10 hover:border-gold/50 transition flex flex-col">
+          <div class="relative aspect-[4/3] bg-obsidian overflow-hidden">
+            <img src="${g.coverUrl || SAMPLE_PHOTOS[0].lq}" alt="${g.title}" style="object-position:${g.focalX ?? 50}% ${g.focalY ?? 40}%" class="w-full h-full object-cover" />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-obsidian/80 border border-gold/40 text-[10px] uppercase tracking-wider text-gold">${g.category}</span>
+            <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-obsidian/80 text-[10px] text-ivory/80">${(g.photos || []).length} fotos</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div>
+              <h3 class="${getFontClass(g.font)} text-xl text-ivory truncate">${g.title}</h3>
+              <p class="text-xs text-ivory/50 mt-0.5">${g.date || 'Sin fecha'}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openEditor('${g.id}')" class="flex-1 py-2 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">Editar</button>
+              <button onclick="copyGalleryUrlById('${g.id}')" title="Copiar enlace limpio" class="px-3 py-2 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-xs text-ivory transition">🔗</button>
+              <button onclick="shareWhatsAppById('${g.id}')" title="Enviar por WhatsApp" class="px-3 py-2 rounded-full bg-emerald-600/80 hover:bg-emerald-500 text-xs text-white transition">WA</button>
+              <button onclick="deleteGallery('${g.id}')" title="Eliminar" class="px-3 py-2 rounded-full bg-white/5 hover:bg-red-500/20 border border-white/10 text-xs text-ivory/70 hover:text-red-300 transition">🗑</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function createNewGallery() {
+      const g = makeDefaultGallery();
+      galleries.unshift(g);
+      saveGalleries();
+      openEditor(g.id);
+    }
+
+    function deleteGallery(id) {
+      galleries = galleries.filter(g => g.id !== id);
+      saveGalleries();
+      renderDashboard();
+      showToast('Galería eliminada');
+    }
+
+    function openEditor(id) {
+      const found = galleries.find(g => g.id === id);
+      if (!found) return;
+      draft = JSON.parse(JSON.stringify(found));
+      document.getElementById('dashboard-panel').classList.add('hidden');
+      document.getElementById('editor-panel').classList.remove('hidden');
+      syncEditorInputs();
+      renderCoverThumbnails();
+      renderChaptersManager();
+      renderLivePreview();
+    }
+
+    function closeEditor() {
+      document.getElementById('editor-panel').classList.add('hidden');
+      document.getElementById('dashboard-panel').classList.remove('hidden');
+      renderDashboard();
+    }
+
+    function syncEditorInputs() {
+      document.getElementById('editor-title-label').textContent = draft.title || 'Sin título';
+      document.getElementById('ed-title').value = draft.title || '';
+      document.getElementById('ed-category').value = draft.category || 'XV Años';
+      document.getElementById('ed-date').value = draft.date || '';
+      document.getElementById('ed-password').value = draft.password || '';
+      document.getElementById('ed-lang').value = draft.lang || 'es';
+      document.getElementById('ed-drive-url').value = draft.driveFolderUrl || '';
+      // Si la galería no tiene API Key o tiene una antigua no válida (AQ...), usa la predeterminada
+      if (!draft.driveApiKey || draft.driveApiKey.startsWith('AQ.')) {
+        draft.driveApiKey = DEFAULT_DRIVE_API_KEY;
+      }
+      document.getElementById('ed-drive-key').value = draft.driveApiKey;
+      document.getElementById('ed-yt-url').value = draft.youtubeUrl || '';
+      document.getElementById('ed-google-url').value = draft.googleReviewUrl || DEFAULT_GOOGLE_REVIEW_URL;
+      document.getElementById('ed-google-msg').value = draft.googleReviewMessage || '';
+      document.getElementById('ed-consent-data').value = draft.consentDataText || '';
+      document.getElementById('ed-consent-image').value = draft.consentImageText || '';
+      document.getElementById('ed-grid-gap').value = draft.gridGap ?? 4;
+      document.getElementById('gap-value-label').textContent = (draft.gridGap ?? 4) + 'px';
+
+      updateToggleUI('ed-lock-btn', 'ed-lock-knob', draft.downloadsLocked);
+      updateToggleUI('ed-slide-btn', 'ed-slide-knob', draft.slideshowEnabled);
+      updateToggleUI('ed-google-btn', 'ed-google-knob', draft.googleReviewEnabled);
+      updateToggleUI('ed-consent-btn', 'ed-consent-knob', draft.consentRequired);
+      updateYouTubeStatusUI();
+      updateFocalPickerUI();
+    }
+
+    function updateToggleUI(btnId, knobId, active) {
+      const btn = document.getElementById(btnId);
+      const knob = document.getElementById(knobId);
+      if (!btn || !knob) return;
+      btn.className = `relative w-12 h-7 rounded-full transition-colors duration-300 shrink-0 ${active ? 'bg-gold' : 'bg-white/20'}`;
+      knob.className = `absolute top-1 left-1 w-5 h-5 rounded-full transition-transform duration-300 shadow ${active ? 'bg-obsidian translate-x-5' : 'bg-ivory translate-x-0'}`;
+    }
+
+    function toggleDownloadLock() { draft.downloadsLocked = !draft.downloadsLocked; updateToggleUI('ed-lock-btn', 'ed-lock-knob', draft.downloadsLocked); }
+    function toggleSlideshow() { draft.slideshowEnabled = !draft.slideshowEnabled; updateToggleUI('ed-slide-btn', 'ed-slide-knob', draft.slideshowEnabled); }
+    function toggleGoogleReview() { draft.googleReviewEnabled = !draft.googleReviewEnabled; updateToggleUI('ed-google-btn', 'ed-google-knob', draft.googleReviewEnabled); }
+    function toggleConsentRequired() { draft.consentRequired = !draft.consentRequired; updateToggleUI('ed-consent-btn', 'ed-consent-knob', draft.consentRequired); }
+
+    function updateYouTubeStatusUI() {
+      const el = document.getElementById('ed-yt-status');
+      if (!el) return;
+      const ytId = extractYouTubeId(draft.youtubeUrl);
+      el.innerHTML = ytId
+        ? `<span class="text-emerald-400">Video detectado</span> (${ytId})`
+        : (draft.youtubeUrl ? '<span class="text-amber-400">Enlace no válido.</span>' : 'Sin video configurado.');
+    }
+
+    function switchEditorTab(tab) {
+      ['general', 'design', 'chapters'].forEach(t => {
+        document.getElementById(`epanel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'py-3.5 border-b-2 border-gold text-gold font-medium'
+          : 'py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory';
+      });
+      if (tab === 'design') { renderCoverThumbnails(); updateFocalPickerUI(); }
+    }
+
+    function setDraftField(field, val) {
+      draft[field] = val;
+      renderLivePreview();
+    }
+
+    function updateFocalPickerUI() {
+      const img = document.getElementById('focal-img');
+      const dot = document.getElementById('focal-dot');
+      const coords = document.getElementById('focal-coords');
+      if (!img || !dot || !coords || !draft) return;
+      img.src = draft.coverUrl || SAMPLE_PHOTOS[0].lq;
+      dot.style.left = `${draft.focalX ?? 50}%`;
+      dot.style.top = `${draft.focalY ?? 40}%`;
+      coords.textContent = `${Math.round(draft.focalX ?? 50)}% · ${Math.round(draft.focalY ?? 40)}%`;
+    }
+
+    function setupFocalPickerEvents() {
+      const picker = document.getElementById('focal-picker');
+      if (!picker) return;
+      let dragging = false;
+      const apply = (e) => {
+        const rect = picker.getBoundingClientRect();
+        const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+        draft.focalX = Math.max(0, Math.min(100, (x / rect.width) * 100));
+        draft.focalY = Math.max(0, Math.min(100, (y / rect.height) * 100));
+        updateFocalPickerUI();
+        renderLivePreview();
+      };
+      picker.addEventListener('mousedown', (e) => { dragging = true; apply(e); });
+      window.addEventListener('mousemove', (e) => { if (dragging) apply(e); });
+      window.addEventListener('mouseup', () => { dragging = false; });
+      picker.addEventListener('touchstart', (e) => { dragging = true; apply(e); }, { passive: true });
+      picker.addEventListener('touchmove', (e) => { if (dragging) apply(e); }, { passive: true });
+      picker.addEventListener('touchend', () => { dragging = false; });
+    }
+
+    function renderCoverThumbnails() {
+      const box = document.getElementById('cover-thumbnails');
+      if (!box || !draft) return;
+      const list = (draft.photos || []).slice(0, 24);
+      box.innerHTML = list.map(p => {
+        const active = p.lq === draft.coverUrl || p.hq === draft.coverUrl;
+        return `
+          <button onclick="selectCoverPhoto('${p.lq.replace(/'/g, "\\'")}')" class="relative aspect-square overflow-hidden border-2 ${active ? 'border-gold' : 'border-transparent hover:border-white/40'} transition">
+            <img src="${p.lq}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCoverPhoto(url) {
+      draft.coverUrl = url;
+      updateFocalPickerUI();
+      renderCoverThumbnails();
+      renderLivePreview();
+      showToast('Foto de portada actualizada');
+    }
+
+    function renderChaptersManager() {
+      const list = document.getElementById('chapters-list');
+      if (!list || !draft) return;
+      list.innerHTML = (draft.chapters || []).map((ch, i) => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-obsidian border border-white/10 text-xs">
+          <span>${ch}</span>
+          <button onclick="draft.chapters.splice(${i},1); renderChaptersManager(); renderLivePreview();" class="text-ivory/40 hover:text-red-400">×</button>
+        </div>
+      `).join('');
+    }
+
+    function addChapter() {
+      const inp = document.getElementById('new-chapter-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      draft.chapters = draft.chapters || [];
+      draft.chapters.push(val);
+      inp.value = '';
+      renderChaptersManager();
+      renderLivePreview();
+    }
+
+    async function loadDrivePhotosIntoDraft() {
+      const status = document.getElementById('ed-drive-status');
+      const folderId = extractDriveFolderId(draft.driveFolderUrl);
+      const apiKey = (draft.driveApiKey || '').trim();
+      if (!folderId || !apiKey) {
+        status.innerHTML = '<span class="text-amber-400">Falta el enlace de la carpeta o tu API Key (AIza...).</span>';
+        return showToast('Ingresa carpeta y API Key');
+      }
+      status.textContent = 'Cargando fotos desde Google Drive...';
+      try {
+        const q = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed = false`);
+        const url = `https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name,thumbnailLink)&orderBy=name&key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+        const files = data.files || [];
+        if (!files.length) throw new Error('La carpeta no contiene imágenes o no es pública (Lector).');
+        draft.photos = files.map(f => ({
+          id: f.id,
+          name: f.name,
+          lq: `https://drive.google.com/thumbnail?id=${f.id}&sz=w900`,
+          hq: `https://drive.google.com/uc?export=download&id=${f.id}`
+        }));
+        draft.coverUrl = draft.photos[0].lq;
+        status.innerHTML = `<span class="text-emerald-400">✓ ${draft.photos.length} fotos cargadas en tiempo real.</span>`;
+        updateFocalPickerUI();
+        renderCoverThumbnails();
+        renderLivePreview();
+        showToast(`${draft.photos.length} fotos cargadas de Drive`);
+      } catch (err) {
+        status.innerHTML = `<span class="text-red-400">Error: ${err.message}</span>`;
+        showToast(err.message, '⚠');
+      }
+    }
+
+    async function publishAndCopyUrl() {
+      saveDraftToGalleries();
+      try {
+        showToast('Publicando enlace corto...', '⏳');
+        const shortUrl = await saveGalleryToCloud(draft);
+        saveDraftToGalleries();
+        copyTextFallback(shortUrl);
+        showToast('¡URL corta guardada y copiada!', '✓');
+      } catch (err) {
+        console.error(err);
+        copyTextFallback(getShortGalleryUrl(draft));
+        showToast('Guardado local. Error en nube: ' + err.message, '⚠');
+      }
+    }
+
+    async function copyGalleryUrlById(id) {
+      const g = galleries.find(x => x.id === id);
+      if (!g) return;
+      try {
+        const shortUrl = await saveGalleryToCloud(g);
+        saveGalleries();
+        copyTextFallback(shortUrl);
+        showToast('URL corta copiada: /g/' + g.slug, '✓');
+      } catch (err) {
+        copyTextFallback(getShortGalleryUrl(g));
+        showToast('Enlace copiado (revisa conexión a Firebase)', '⚠');
+      }
+    }
+
+    async function shareWhatsAppById(id) {
+      const g = galleries.find(x => x.id === id);
+      if (!g) return;
+      let url = getShortGalleryUrl(g);
+      try {
+        url = await saveGalleryToCloud(g);
+        saveGalleries();
+      } catch (err) {
+        console.error(err);
+      }
+      const msg = `✨ *${g.title}*\n${g.category}${g.date ? ' · ' + g.date : ''}\n\n${url}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function shareDraftWhatsApp() {
+      saveDraftToGalleries();
+      shareWhatsAppById(draft.id);
+    }
+
+    function setPreviewDevice(dev) {
+      previewDevice = dev;
+      const frame = document.getElementById('preview-frame');
+      const pcBtn = document.getElementById('prev-pc-btn');
+      const mobBtn = document.getElementById('prev-mob-btn');
+      if (dev === 'mobile') {
+        frame.style.maxWidth = '375px';
+        mobBtn.className = 'px-3 py-1 rounded-full bg-gold text-obsidian text-[11px] font-semibold';
+        pcBtn.className = 'px-3 py-1 rounded-full text-ivory/70 text-[11px]';
+      } else {
+        frame.style.maxWidth = '100%';
+        pcBtn.className = 'px-3 py-1 rounded-full bg-gold text-obsidian text-[11px] font-semibold';
+        mobBtn.className = 'px-3 py-1 rounded-full text-ivory/70 text-[11px]';
+      }
+      renderLivePreview();
+    }
+
+    function buildGalleryMarkup(g, isPreview = false) {
+      const isLight = g.theme === 'light';
+      const bg = isLight ? 'bg-[#f7f4ec] text-[#111]' : 'bg-obsidian text-ivory';
+      const sub = isLight ? 'text-neutral-600' : 'text-ivory/70';
+      const gap = g.gridGap ?? 4;
+      const photos = isPreview ? (g.photos || []).slice(0, 12) : (g.photos || []).slice(0, renderedCount);
+      const ytId = extractYouTubeId(g.youtubeUrl);
+
+      return `
+        <div class="${bg} min-h-full">
+          <!-- Hero Cover -->
+          <section class="relative ${isPreview ? 'h-64' : 'h-[82vh]'} w-full overflow-hidden flex items-center justify-center text-center">
+            <img src="${g.coverUrl || SAMPLE_PHOTOS[0].lq}" style="object-position:${g.focalX ?? 50}% ${g.focalY ?? 40}%" class="absolute inset-0 w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/40"></div>
+            <div class="relative z-10 px-6 max-w-2xl">
+              <p class="text-[10px] sm:text-xs tracking-[0.35em] uppercase text-gold mb-2">${g.category}</p>
+              <h1 class="${getFontClass(g.font)} ${isPreview ? 'text-3xl' : 'text-4xl sm:text-6xl'} text-white mb-2">${g.title}</h1>
+              <p class="text-xs sm:text-sm text-white/80">${g.date || ''}</p>
+            </div>
+          </section>
+
+          <!-- Chapters Bar -->
+          ${(g.chapters || []).length ? `
+            <div class="flex flex-wrap items-center justify-center gap-4 px-4 py-4 border-b ${isLight ? 'border-black/10' : 'border-white/10'} text-[11px] uppercase tracking-[0.2em]">
+              ${g.chapters.map(c => `<span class="${sub}">${c}</span>`).join('')}
+            </div>
+          ` : ''}
+
+          <!-- Client Action Bar -->
+          ${!isPreview ? `
+            <div class="sticky top-0 z-30 ${isLight ? 'bg-[#f7f4ec]/95 border-black/10' : 'bg-obsidian/95 border-white/10'} backdrop-blur-md border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <span class="font-serif text-lg tracking-wider text-gold">JS</span>
+              <div class="flex items-center gap-2">
+                <button onclick="sendFavoritesWhatsApp()" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[11px] font-semibold uppercase tracking-wider transition">
+                  ♥ Enviar Favoritas (<span id="fav-count">${favorites.size}</span>)
+                </button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Video YouTube -->
+          ${ytId && !isPreview ? `
+            <div class="max-w-5xl mx-auto px-4 py-10">
+              <div class="aspect-video w-full overflow-hidden border border-gold/30 bg-black">
+                <iframe class="w-full h-full" src="https://www.youtube.com/embed/${ytId}?rel=0" frameborder="0" allowfullscreen></iframe>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Masonry / Grid con bordes cuadrados y gap exacto -->
+          <div class="w-full mx-auto" style="padding:${gap}px;">
+            <div class="grid ${previewDevice === 'mobile' && isPreview ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4'}" style="gap:${gap}px;">
+              ${photos.map((p, idx) => `
+                <div class="relative overflow-hidden rounded-none group cursor-pointer ${isPreview ? '' : 'reveal-photo'}" onclick="${isPreview ? '' : `openLightbox(${idx})`}">
+                  <img src="${p.lq}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[4/5] object-cover rounded-none transition duration-700 group-hover:scale-105" />
+                  ${!isPreview ? `
+                    <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/50 text-white text-sm flex items-center justify-center hover:bg-black/80 transition">
+                      ${favorites.has(p.id) ? '<span class="text-gold">♥</span>' : '♡'}
+                    </button>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+            ${!isPreview && (g.photos || []).length > renderedCount ? `
+              <div class="py-10 text-center">
+                <button onclick="renderedCount += 36; renderClientGallery();" class="px-6 py-2.5 rounded-full border border-gold/60 text-gold text-xs uppercase tracking-widest hover:bg-gold hover:text-obsidian transition">
+                  Cargar más fotos (${(g.photos || []).length - renderedCount} restantes)
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLivePreview() {
+      const frame = document.getElementById('preview-frame');
+      if (!frame || !draft) return;
+      frame.innerHTML = buildGalleryMarkup(draft, true);
+    }
+
+    /* =====================================================================
+       VISTA CLIENTE, SCROLL REVEAL, FAVORITOS Y LIGHTBOX
+       ===================================================================== */
+    function openDraftInClientMode() {
+      saveDraftToGalleries();
+      enterClientMode(JSON.parse(JSON.stringify(draft)));
+    }
+
+    async function enterClientMode(g) {
+      activeGallery = g;
+      favorites = new Set();
+      renderedCount = 36;
+      document.getElementById('studio-view').classList.add('hidden');
+      document.getElementById('client-view').classList.remove('hidden');
+
+      if ((!g.photos || !g.photos.length) && g.driveFolderUrl && g.driveApiKey) {
+        try {
+          const fid = extractDriveFolderId(g.driveFolderUrl);
+          const q = encodeURIComponent(`'${fid}' in parents and mimeType contains 'image/' and trashed = false`);
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&orderBy=name&key=${encodeURIComponent(g.driveApiKey)}`);
+          const data = await res.json();
+          if (data.files) {
+            activeGallery.photos = data.files.map(f => ({
+              id: f.id,
+              name: f.name,
+              lq: `https://drive.google.com/thumbnail?id=${f.id}&sz=w900`,
+              hq: `https://drive.google.com/uc?export=download&id=${f.id}`
+            }));
+          }
+        } catch (e) {}
+      }
+
+      renderClientGallery();
+
+      if (activeGallery.consentRequired) {
+        document.getElementById('txt-consent-data').textContent = activeGallery.consentDataText;
+        document.getElementById('txt-consent-image').textContent = activeGallery.consentImageText;
+        document.getElementById('consent-modal').classList.remove('hidden');
+      } else if (activeGallery.googleReviewEnabled) {
+        showGoogleReviewModal();
+      }
+    }
+
+    function renderClientGallery() {
+      document.getElementById('client-root').innerHTML = buildGalleryMarkup(activeGallery, false);
+      setupScrollReveal();
+    }
+
+    function setupScrollReveal() {
+      if (scrollObserver) scrollObserver.disconnect();
+      scrollObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            scrollObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px 40px 0px' });
+      document.querySelectorAll('.reveal-photo').forEach(el => scrollObserver.observe(el));
+    }
+
+    function acceptConsent() {
+      if (!document.getElementById('chk-consent-data').checked) {
+        return showToast('Debes aceptar el tratamiento de datos para continuar', '⚠');
+      }
+      document.getElementById('consent-modal').classList.add('hidden');
+      if (activeGallery.googleReviewEnabled) showGoogleReviewModal();
+    }
+
+    function showGoogleReviewModal() {
+      document.getElementById('grm-msg').textContent = activeGallery.googleReviewMessage;
+      document.getElementById('grm-link').href = activeGallery.googleReviewUrl || DEFAULT_GOOGLE_REVIEW_URL;
+      document.getElementById('google-review-modal').classList.remove('hidden');
+    }
+    function closeGoogleReviewModal() {
+      document.getElementById('google-review-modal').classList.add('hidden');
+    }
+
+    function toggleFavorite(id) {
+      if (favorites.has(id)) favorites.delete(id);
+      else favorites.add(id);
+      renderClientGallery();
+    }
+
+    function sendFavoritesWhatsApp() {
+      if (!favorites.size) return showToast('Marca al menos una foto con ♥');
+      const names = (activeGallery.photos || []).filter(p => favorites.has(p.id)).map(p => p.name).join(', ');
+      const msg = `Hola Jhonatan 👋, estas son mis fotos favoritas de *${activeGallery.title}* (${favorites.size}):\n\n${names}`;
+      window.open(`https://wa.me/${DEFAULT_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function openLightbox(idx) {
+      lbIndex = idx;
+      document.getElementById('lightbox').classList.remove('hidden');
+      document.getElementById('lb-slide-btn').classList.toggle('hidden', !activeGallery.slideshowEnabled);
+      updateLightbox();
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+      clearInterval(lbTimer); lbTimer = null;
+    }
+
+    function updateLightbox() {
+      const photos = activeGallery.photos || [];
+      if (!photos.length) return;
+      const p = photos[lbIndex];
+      document.getElementById('lb-img').src = p.lq;
+      document.getElementById('lb-caption').textContent = `${lbIndex + 1} / ${photos.length} · ${p.name}`;
+      document.getElementById('lb-fav-btn').innerHTML = favorites.has(p.id) ? '<span class="text-gold">♥ Favorita</span>' : '♡ Favorita';
+      document.getElementById('lb-dl-btn').textContent = activeGallery.downloadsLocked ? '🔒 Bloqueada' : 'Descargar';
+    }
+
+    function navigateLightbox(dir) {
+      const len = (activeGallery.photos || []).length;
+      if (!len) return;
+      lbIndex = (lbIndex + dir + len) % len;
+      updateLightbox();
+    }
+
+    function toggleFavoriteCurrent() {
+      const p = activeGallery.photos[lbIndex];
+      if (!p) return;
+      toggleFavorite(p.id);
+      updateLightbox();
+    }
+
+    function downloadCurrentPhoto() {
+      if (activeGallery.downloadsLocked) return showToast('Las descargas están bloqueadas temporalmente', '🔒');
+      const p = activeGallery.photos[lbIndex];
+      if (!p) return;
+      window.open(p.hq, '_blank');
+    }
+
+    function toggleLightboxSlideshow() {
+      const btn = document.getElementById('lb-slide-btn');
+      if (lbTimer) {
+        clearInterval(lbTimer); lbTimer = null;
+        btn.textContent = '▶ Presentación';
+      } else {
+        btn.textContent = '❚❚ Pausar';
+        lbTimer = setInterval(() => navigateLightbox(1), 3500);
+      }
+    }
+
+    /* =====================================================================
+       INICIO
+       ===================================================================== */
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadGalleries();
+      setupFocalPickerEvents();
+
+      const slug = getSlugFromUrl();
+      if (slug) {
+        // Espera breve a que el módulo ES de Firebase se registre
+        let tries = 0;
+        while (typeof window.fbLoadGallery !== 'function' && tries < 20) {
+          await new Promise(r => setTimeout(r, 100));
+          tries++;
+        }
+        try {
+          const cloudGallery = await window.fbLoadGallery(slug);
+          if (cloudGallery) {
+            enterClientMode(cloudGallery);
+            return;
+          }
+        } catch (err) {
+          console.error('Error cargando galería desde Firebase:', err);
+        }
+      }
+
+      const shared = decodeGalleryFromHash();
+      if (shared) enterClientMode(shared);
+      else renderDashboard();
+
+      window.addEventListener('keydown', (e) => {
+        if (document.getElementById('lightbox').classList.contains('hidden')) return;
+        if (e.key === 'ArrowRight') navigateLightbox(1);
+        if (e.key === 'ArrowLeft') navigateLightbox(-1);
+        if (e.key === 'Escape') closeLightbox();
+      });
+    });
+  </script>
+</body>
+</html>
