@@ -2,7 +2,7 @@
 // y devuelve etiquetas Open Graph reales para WhatsApp / redes sociales.
 
 const PROJECT_ID = 'js-studio-3aef5';
-const BASE_URL = 'https://voluble-starlight-71403b.netlify.app';
+const BASE_URL = 'https://js-studio-2zoh.netlify.app';
 
 function escapeHtml(str) {
   return String(str || '')
