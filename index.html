@@ -293,7 +293,7 @@
                   <img id="focal-img" src="" alt="Portada" class="w-full h-full object-cover pointer-events-none" />
                   <div id="focal-dot" class="focal-dot" style="left:50%; top:40%;"></div>
                   <div class="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/85 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center">
-                    <button type="button" onclick="event.stopPropagation(); document.getElementById('cover-thumbnails-section').scrollIntoView({behavior:'smooth'});" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[10px] font-semibold uppercase tracking-wider shadow-lg transition">
+                    <button type="button" onclick="event.stopPropagation(); openCoverPickerModal();" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[10px] font-semibold uppercase tracking-wider shadow-lg transition">
                       Cambiar foto de portada
                     </button>
                   </div>
@@ -303,21 +303,17 @@
 
               <!-- Selector visual de miniaturas para portada -->
               <div id="cover-thumbnails-section">
-                <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Elegir foto de portada desde tu álbum</label>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="text-[11px] uppercase tracking-wider text-ivory/60">Elegir foto de portada</label>
+                  <button type="button" onclick="openCoverPickerModal()" class="text-[10px] uppercase tracking-wider text-gold hover:underline">Ver todo el álbum →</button>
+                </div>
                 <div id="cover-thumbnails" class="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1"></div>
               </div>
 
-              <!-- Estilo de Portada -->
+              <!-- Estilo de Portada con previsualización en miniatura -->
               <div>
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Diseño de Portada</label>
-                <div class="grid grid-cols-3 gap-2 text-[11px]">
-                  <button onclick="setDraftField('coverStyle','center')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Centro</button>
-                  <button onclick="setDraftField('coverStyle','left')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Izquierda</button>
-                  <button onclick="setDraftField('coverStyle','novel')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Novela</button>
-                  <button onclick="setDraftField('coverStyle','frame')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Marco</button>
-                  <button onclick="setDraftField('coverStyle','line')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Raya</button>
-                  <button onclick="setDraftField('coverStyle','divider')" class="cover-style-btn p-2 rounded-lg border border-white/15 bg-obsidian hover:border-gold transition">Divisor</button>
-                </div>
+                <div id="cover-styles-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[11px]"></div>
               </div>
 
               <!-- Tipografía -->
@@ -385,13 +381,14 @@
               <!-- Estilo de Cuadrícula y Espaciado -->
               <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
                 <p class="text-[11px] uppercase tracking-wider text-ivory/70">Estilo de Cuadrícula</p>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                  <button onclick="setDraftField('gridOrientation','vertical')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Vertical</button>
-                  <button onclick="setDraftField('gridOrientation','horizontal')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Horizontal</button>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                  <button onclick="setDraftField('gridOrientation','vertical')" class="grid-orient-btn py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold transition" data-orient="vertical">Vertical</button>
+                  <button onclick="setDraftField('gridOrientation','horizontal')" class="grid-orient-btn py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold transition" data-orient="horizontal">Horizontal</button>
+                  <button onclick="setDraftField('gridOrientation','mixed')" class="grid-orient-btn py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold transition" data-orient="mixed">Combinada</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2 text-xs">
-                  <button onclick="setDraftField('gridSize','regular')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Miniaturas Regular</button>
-                  <button onclick="setDraftField('gridSize','large')" class="py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold">Miniaturas Grande</button>
+                  <button onclick="setDraftField('gridSize','regular')" class="grid-size-btn py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold transition" data-size="regular">Miniaturas Regular</button>
+                  <button onclick="setDraftField('gridSize','large')" class="grid-size-btn py-2 rounded-lg border border-white/15 bg-charcoal hover:border-gold transition" data-size="large">Miniaturas Grande</button>
                 </div>
                 <div class="pt-2 border-t border-white/10 space-y-2">
                   <div class="flex items-center justify-between">
@@ -478,20 +475,20 @@
         </div>
         <button onclick="closeDownloadModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-lg flex items-center justify-center">×</button>
       </div>
-      <p class="text-xs text-ivory/65 leading-relaxed">
-        Elige si quieres descargar tus fotos seleccionadas como favoritas, todo el álbum o tocar una foto individualmente. Si tu navegador pregunta, permite descargas múltiples.
-      </p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <button onclick="downloadFavoritesBatch()" class="py-3 px-4 rounded-xl bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">
-          ♥ Solo Favoritas (<span id="dl-fav-count">0</span>)
-        </button>
-        <button onclick="downloadAllBatch()" class="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-ivory text-xs font-semibold uppercase tracking-wider transition">
-          ↓ Todo el Álbum (<span id="dl-all-count">0</span>)
-        </button>
+  <!-- ==================== COVER PICKER MODAL ==================== -->
+  <div id="cover-picker-modal" class="hidden fixed inset-0 z-[114] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="max-w-5xl w-full max-h-[88vh] rounded-2xl bg-charcoal border border-gold/40 flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-4">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Selector de Portada</p>
+          <h3 class="font-serif text-2xl text-ivory mt-0.5">Elige una foto del álbum</h3>
+        </div>
+        <button onclick="closeCoverPickerModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-lg flex items-center justify-center">×</button>
       </div>
-      <div class="pt-2 border-t border-white/10">
-        <p class="text-[11px] uppercase tracking-wider text-ivory/50 mb-2">O descarga foto por foto</p>
-        <div id="dl-photo-list" class="max-h-56 overflow-y-auto space-y-1.5 pr-1"></div>
+      <p class="px-6 pt-3 text-xs text-ivory/60">Haz clic en cualquier foto para establecerla como portada y volver al punto de enfoque.</p>
+      <div id="cover-picker-grid" class="flex-1 overflow-y-auto p-6 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
+      <div class="px-6 py-3 border-t border-white/10 flex justify-end">
+        <button onclick="closeCoverPickerModal()" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs text-ivory transition">Cerrar</button>
       </div>
     </div>
   </div>
@@ -524,100 +521,100 @@
     </div>
   </div>
 
-  <!-- Firebase Firestore SDK (conexión directa para URLs cortas tipo Pixieset) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+      if (tab === 'design') {
+        renderCoverThumbnails();
+        renderCoverStyleCards();
+        updateGridButtonsUI();
+        updateFocalPickerUI();
+      }
+    }
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAFYI0FjGrl3FtyAGi71qF4vFy7u76PhkA",
-      authDomain: "js-studio-3aef5.firebaseapp.com",
-      projectId: "js-studio-3aef5",
-      storageBucket: "js-studio-3aef5.firebasestorage.app",
-      messagingSenderId: "462825343263",
-      appId: "1:462825343263:web:80460ef82927e0fe90482a"
-    };
+    function setDraftField(field, val) {
+      draft[field] = val;
+      if (field === 'coverStyle') renderCoverStyleCards();
+      if (field === 'gridOrientation' || field === 'gridSize') updateGridButtonsUI();
+      renderLivePreview();
+    }
 
-    const fbApp = initializeApp(firebaseConfig);
-    const fbDb = getFirestore(fbApp);
+    function updateGridButtonsUI() {
+      if (!draft) return;
+      const curOrient = draft.gridOrientation || 'vertical';
+      const curSize = draft.gridSize || 'regular';
+      document.querySelectorAll('.grid-orient-btn').forEach(btn => {
+        const active = btn.dataset.orient === curOrient;
+        btn.className = `grid-orient-btn py-2 rounded-lg border text-xs transition ${active ? 'border-gold bg-gold/15 text-gold font-semibold' : 'border-white/15 bg-charcoal text-ivory/80 hover:border-gold'}`;
+      });
+      document.querySelectorAll('.grid-size-btn').forEach(btn => {
+        const active = btn.dataset.size === curSize;
+        btn.className = `grid-size-btn py-2 rounded-lg border text-xs transition ${active ? 'border-gold bg-gold/15 text-gold font-semibold' : 'border-white/15 bg-charcoal text-ivory/80 hover:border-gold'}`;
+      });
+    }
 
-    // Expone funciones globales para guardar y leer galerías por slug corto
-    window.fbSaveGallery = async function(slug, data) {
-      const ref = doc(fbDb, 'galleries', slug);
-      await setDoc(ref, {
-        ...data,
-        updatedAt: Date.now()
-      }, { merge: true });
-      return `${window.PUBLIC_BASE_URL || 'https://js-studio-2zoh.netlify.app'}/g/${slug}`;
-    };
+    function renderCoverStyleCards() {
+      const box = document.getElementById('cover-styles-grid');
+      if (!box || !draft) return;
+      const cur = draft.coverStyle || 'center';
+      const img = draft.coverUrl || SAMPLE_PHOTOS[0].lq;
+      const pos = `${draft.focalX ?? 50}% ${draft.focalY ?? 40}%`;
+      const styles = [
+        {
+          id: 'center', label: 'Centro',
+          preview: `<div class="relative w-full h-full overflow-hidden"><img src="${img}" style="object-position:${pos}" class="w-full h-full object-cover opacity-80"/><div class="absolute inset-0 bg-black/35 flex items-center justify-center"><span class="text-[8px] font-bold tracking-widest text-white uppercase">TÍTULO</span></div></div>`
+        },
+        {
+          id: 'left', label: 'Izquierda',
+          preview: `<div class="relative w-full h-full overflow-hidden"><img src="${img}" style="object-position:${pos}" class="w-full h-full object-cover opacity-80"/><div class="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent flex items-end p-1.5"><span class="text-[8px] font-bold tracking-widest text-white uppercase">TÍTULO</span></div></div>`
+        },
+        {
+          id: 'novel', label: 'Novela',
+          preview: `<div class="grid grid-cols-2 w-full h-full bg-[#1a1a1f] overflow-hidden"><div class="flex items-center justify-center"><span class="text-[7px] font-bold tracking-widest text-ivory uppercase">TÍTULO</span></div><img src="${img}" style="object-position:${pos}" class="w-full h-full object-cover"/></div>`
+        },
+        {
+          id: 'frame', label: 'Marco',
+          preview: `<div class="relative w-full h-full overflow-hidden"><img src="${img}" style="object-position:${pos}" class="w-full h-full object-cover opacity-80"/><div class="absolute inset-1.5 border border-white/75 flex items-center justify-center bg-black/25"><span class="text-[8px] font-bold tracking-widest text-white uppercase">TÍTULO</span></div></div>`
+        },
+        {
+          id: 'line', label: 'Raya',
+          preview: `<div class="relative w-full h-full overflow-hidden"><img src="${img}" style="object-position:${pos}" class="w-full h-full object-cover opacity-80"/><div class="absolute inset-0 bg-black/35 flex flex-col items-center justify-center gap-1"><div class="w-8 h-[1px] bg-white/80"></div><span class="text-[8px] font-bold tracking-widest text-white uppercase">TÍTULO</span><div class="w-8 h-[1px] bg-white/80"></div></div></div>`
+        },
+        {
+          id: 'divider', label: 'Divisor',
+          preview: `<div class="relative w-full h-full overflow-hidden"><img src="${img}" style="object-position:${pos}" class="w-full h-full object-cover opacity-80"/><div class="absolute inset-0 bg-black/35 flex items-center justify-center"><div class="w-[1px] h-7 bg-white/70 mr-2"></div><span class="text-[8px] font-bold tracking-widest text-white uppercase">TÍTULO</span></div></div>`
+        }
+      ];
+      box.innerHTML = styles.map(s => `
+        <button type="button" onclick="setDraftField('coverStyle','${s.id}')" class="rounded-lg border-2 ${cur === s.id ? 'border-gold bg-gold/10' : 'border-white/15 bg-obsidian hover:border-gold/50'} overflow-hidden transition text-center">
+          <div class="h-14 w-full">${s.preview}</div>
+          <div class="py-1 text-[10px] ${cur === s.id ? 'text-gold font-semibold' : 'text-ivory/80'}">${s.label}</div>
+        </button>
+      `).join('');
+    }
 
-    window.fbLoadGallery = async function(slug) {
-      const ref = doc(fbDb, 'galleries', slug);
-      const snap = await getDoc(ref);
-      return snap.exists() ? snap.data() : null;
-    };
-  </script>
+    function openCoverPickerModal() {
+      if (!draft) return;
+      const grid = document.getElementById('cover-picker-grid');
+      const list = draft.photos || [];
+      grid.innerHTML = list.map(p => {
+        const active = p.lq === draft.coverUrl || p.hq === draft.coverUrl;
+        return `
+          <button type="button" onclick="selectCoverFromModal('${p.lq.replace(/'/g, "\\'")}')" class="relative aspect-square rounded-lg overflow-hidden border-2 ${active ? 'border-gold ring-2 ring-gold/40' : 'border-white/10 hover:border-gold'} transition group bg-obsidian">
+            <img src="${p.lq}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            ${active ? '<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-gold text-obsidian text-[9px] font-bold uppercase">Actual</span>' : ''}
+          </button>
+        `;
+      }).join('');
+      document.getElementById('cover-picker-modal').classList.remove('hidden');
+    }
 
-  <script>
-    /* =====================================================================
-       CONFIGURACIÓN GLOBAL POR DEFECTO
-       ===================================================================== */
-    const PUBLIC_BASE_URL = 'https://js-studio-2zoh.netlify.app';
-    window.PUBLIC_BASE_URL = PUBLIC_BASE_URL;
-    const DEFAULT_GOOGLE_REVIEW_URL = 'https://g.page/r/Car4MrAOhLHYEBM/review';
-    const DEFAULT_WHATSAPP = '573222866043';
-    // API Key fija de Google Drive (reemplázala por tu clave AIza... de Google Cloud si usas una diferente)
-    const DEFAULT_DRIVE_API_KEY = 'AIzaSyAFYI0FjGrl3FtyAGi71qF4vFy7u76PhkA';
-    const STORAGE_KEY = 'js_studio_galleries_v3';
+    function closeCoverPickerModal() {
+      document.getElementById('cover-picker-modal').classList.add('hidden');
+    }
 
-    let galleries = [];
-    let draft = null;
-    let activeGallery = null;
-    let favorites = new Set();
-    let lbIndex = 0;
-    let lbTimer = null;
-    let previewDevice = 'pc';
-    let renderedCount = 36;
-    let scrollObserver = null;
-    let infiniteObserver = null;
-
-    const SAMPLE_PHOTOS = [
-      { id: 's1', name: 'JS_0101.jpg', lq: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=90' },
-      { id: 's2', name: 'JS_0102.jpg', lq: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=1800&q=90' },
-      { id: 's3', name: 'JS_0103.jpg', lq: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1800&q=90' },
-      { id: 's4', name: 'JS_0104.jpg', lq: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1800&q=90' },
-      { id: 's5', name: 'JS_0105.jpg', lq: 'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=1800&q=90' },
-      { id: 's6', name: 'JS_0106.jpg', lq: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=1800&q=90' }
-    ];
-
-    function makeDefaultGallery() {
-      return {
-        id: 'g_' + Date.now(),
-        title: 'XV Años — Valeria',
-        category: 'XV Años',
-        date: '19 Diciembre 2026',
-        password: '',
-        lang: 'es',
-        font: 'serif',
-        theme: 'dark',
-        gridGap: 4,
-        coverUrl: SAMPLE_PHOTOS[0].lq,
-        focalX: 50,
-        focalY: 40,
-        driveFolderUrl: '',
-        driveApiKey: DEFAULT_DRIVE_API_KEY,
-        youtubeUrl: '',
-        downloadsLocked: true,
-        slideshowEnabled: true,
-        googleReviewEnabled: true,
-        googleReviewUrl: DEFAULT_GOOGLE_REVIEW_URL,
-        googleReviewMessage: '¿Disfrutaste tu experiencia con JS Photography? Tu opinión nos ayuda a seguir creando recuerdos inolvidables. Califícanos con estrellas en Google.',
-        consentRequired: true,
-        consentDataText: 'Autorizo el tratamiento de mis datos personales por parte de Jhonatan Sanchez Photography conforme a la Ley 1581 de 2012.',
-        consentImageText: 'Autorizo el uso del material fotográfico con fines de portafolio, redes sociales y publicidad del estudio.',
-        chapters: ['Preparación', 'Ceremonia', 'Fiesta'],
-        photos: [...SAMPLE_PHOTOS]
-      };
+    function selectCoverFromModal(url) {
+      selectCoverPhoto(url);
+      closeCoverPickerModal();
+      const picker = document.getElementById('focal-picker');
+      if (picker) picker.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function showToast(msg, icon = '✦') {
@@ -1015,6 +1012,7 @@
       draft.coverUrl = url;
       updateFocalPickerUI();
       renderCoverThumbnails();
+      renderCoverStyleCards();
       renderLivePreview();
       showToast('Foto de portada actualizada');
     }
@@ -1146,10 +1144,14 @@
       const gap = g.gridGap ?? 4;
       const coverHD = getHighResCoverUrl(g.coverUrl || SAMPLE_PHOTOS[0].lq);
       const coverStyle = g.coverStyle || 'center';
-      const aspectClass = g.gridOrientation === 'horizontal' ? 'aspect-[4/3]' : 'aspect-[4/5]';
+      const isMixed = g.gridOrientation === 'mixed';
+      const aspectClass = isMixed ? 'w-full h-auto block' : (g.gridOrientation === 'horizontal' ? 'w-full aspect-[4/3] object-cover' : 'w-full aspect-[4/5] object-cover');
       const colClass = g.gridSize === 'large'
         ? (previewDevice === 'mobile' && isPreview ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')
         : (previewDevice === 'mobile' && isPreview ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4');
+      const masonryCols = g.gridSize === 'large'
+        ? (previewDevice === 'mobile' && isPreview ? 'columns-1' : 'columns-1 sm:columns-2 lg:columns-3')
+        : (previewDevice === 'mobile' && isPreview ? 'columns-2' : 'columns-2 md:columns-3 lg:columns-4');
       const photos = isPreview ? (g.photos || []).slice(0, 12) : (g.photos || []).slice(0, renderedCount);
       const ytId = extractYouTubeId(g.youtubeUrl);
 
@@ -1222,10 +1224,10 @@
 
           <!-- Masonry / Grid con bordes cuadrados y gap exacto -->
           <div class="w-full mx-auto" style="padding:${gap}px;">
-            <div class="grid ${colClass}" style="gap:${gap}px;">
+            <div class="${isMixed ? masonryCols : 'grid ' + colClass}" style="${isMixed ? `column-gap:${gap}px;` : `gap:${gap}px;`}">
               ${photos.map((p, idx) => `
-                <div class="relative overflow-hidden rounded-none group cursor-pointer ${isPreview ? '' : 'reveal-photo'}" onclick="${isPreview ? '' : `openLightbox(${idx})`}">
-                  <img src="${p.lq}" loading="lazy" decoding="async" fetchpriority="low" class="w-full ${aspectClass} object-cover rounded-none transition duration-700 group-hover:scale-105" />
+                <div class="relative overflow-hidden rounded-none group cursor-pointer ${isMixed ? 'break-inside-avoid' : ''} ${isPreview ? '' : 'reveal-photo'}" style="${isMixed ? `margin-bottom:${gap}px;` : ''}" onclick="${isPreview ? '' : `openLightbox(${idx})`}">
+                  <img src="${p.lq}" loading="lazy" decoding="async" fetchpriority="low" class="${aspectClass} rounded-none transition duration-700 group-hover:scale-105" />
                   ${!isPreview ? `
                     <div class="absolute top-2 right-2 flex items-center gap-1.5">
                       ${!g.downloadsLocked ? `
