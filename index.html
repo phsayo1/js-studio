@@ -494,7 +494,7 @@
         <button onclick="closeCoverPickerModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-lg flex items-center justify-center">×</button>
       </div>
       <p class="px-6 pt-3 text-xs text-ivory/60">Haz clic en cualquier foto para establecerla como portada y volver al punto de enfoque.</p>
-      <div id="cover-picker-grid" class="flex-1 overflow-y-auto p-6 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
+      <div id="cover-picker-grid" class="flex-1 min-h-0 overflow-y-auto p-6 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 auto-rows-max content-start gap-3"></div>
       <div class="px-6 py-3 border-t border-white/10 flex justify-end">
         <button onclick="closeCoverPickerModal()" class="px-5 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs text-ivory transition">Cerrar</button>
       </div>
@@ -676,9 +676,9 @@
       grid.innerHTML = list.map(p => {
         const active = p.lq === draft.coverUrl || p.hq === draft.coverUrl;
         return `
-          <button type="button" onclick="selectCoverFromModal('${p.lq.replace(/'/g, "\\'")}')" class="relative aspect-square rounded-lg overflow-hidden border-2 ${active ? 'border-gold ring-2 ring-gold/40' : 'border-white/10 hover:border-gold'} transition group bg-obsidian">
-            <img src="${p.lq}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-            ${active ? '<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-gold text-obsidian text-[9px] font-bold uppercase">Actual</span>' : ''}
+          <button type="button" onclick="selectCoverFromModal('${p.lq.replace(/'/g, "\\'")}')" class="relative w-full aspect-square shrink-0 rounded-lg overflow-hidden border-2 ${active ? 'border-gold ring-2 ring-gold/40' : 'border-white/10 hover:border-gold'} transition group bg-obsidian">
+            <img src="${p.lq}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            ${active ? '<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-gold text-obsidian text-[9px] font-bold uppercase z-10">Actual</span>' : ''}
           </button>
         `;
       }).join('');
