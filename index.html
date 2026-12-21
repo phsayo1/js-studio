@@ -413,6 +413,34 @@
     </div>
   </div>
 
+  <!-- ==================== DOWNLOAD MANAGER MODAL ==================== -->
+  <div id="download-modal" class="hidden fixed inset-0 z-[112] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="max-w-lg w-full rounded-2xl bg-charcoal border border-gold/40 p-6 sm:p-7 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.25em] text-gold">Descargas en Alta Calidad</p>
+          <h3 class="font-serif text-2xl text-ivory mt-0.5">Descargar Fotos</h3>
+        </div>
+        <button onclick="closeDownloadModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-lg flex items-center justify-center">×</button>
+      </div>
+      <p class="text-xs text-ivory/65 leading-relaxed">
+        Elige si quieres descargar tus fotos seleccionadas como favoritas, todo el álbum o tocar una foto individualmente. Si tu navegador pregunta, permite descargas múltiples.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="downloadFavoritesBatch()" class="py-3 px-4 rounded-xl bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">
+          ♥ Solo Favoritas (<span id="dl-fav-count">0</span>)
+        </button>
+        <button onclick="downloadAllBatch()" class="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-ivory text-xs font-semibold uppercase tracking-wider transition">
+          ↓ Todo el Álbum (<span id="dl-all-count">0</span>)
+        </button>
+      </div>
+      <div class="pt-2 border-t border-white/10">
+        <p class="text-[11px] uppercase tracking-wider text-ivory/50 mb-2">O descarga foto por foto</p>
+        <div id="dl-photo-list" class="max-h-56 overflow-y-auto space-y-1.5 pr-1"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== CONSENT MODAL (LEY 1581) ==================== -->
   <div id="consent-modal" class="hidden fixed inset-0 z-[115] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
     <div class="max-w-lg w-full rounded-2xl bg-charcoal border border-gold/40 p-6 sm:p-8 shadow-2xl space-y-5">
@@ -492,6 +520,7 @@
     let previewDevice = 'pc';
     let renderedCount = 36;
     let scrollObserver = null;
+    let infiniteObserver = null;
 
     const SAMPLE_PHOTOS = [
       { id: 's1', name: 'JS_0101.jpg', lq: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=900&q=70', hq: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=90' },
@@ -1001,7 +1030,7 @@
       } catch (err) {
         console.error(err);
       }
-      const msg = `✨ *${g.title}*\n${g.category}${g.date ? ' · ' + g.date : ''}\n\n${url}`;
+      const msg = `*${g.title}*\n${g.category}${g.date ? ' · ' + g.date : ''}\n\n${url}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
     }
 
@@ -1059,10 +1088,15 @@
           ${!isPreview ? `
             <div class="sticky top-0 z-30 ${isLight ? 'bg-[#f7f4ec]/95 border-black/10' : 'bg-obsidian/95 border-white/10'} backdrop-blur-md border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2">
               <span class="font-serif text-lg tracking-wider text-gold">JS</span>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <button onclick="sendFavoritesWhatsApp()" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[11px] font-semibold uppercase tracking-wider transition">
                   ♥ Enviar Favoritas (<span id="fav-count">${favorites.size}</span>)
                 </button>
+                ${!g.downloadsLocked ? `
+                  <button onclick="openDownloadModal()" class="px-3.5 py-1.5 rounded-full ${isLight ? 'bg-black/10 hover:bg-black/20 text-black' : 'bg-white/10 hover:bg-white/20 text-ivory'} border ${isLight ? 'border-black/15' : 'border-gold/40'} text-[11px] font-semibold uppercase tracking-wider transition">
+                    ↓ Descargar Fotos
+                  </button>
+                ` : ''}
               </div>
             </div>
           ` : ''}
@@ -1083,17 +1117,30 @@
                 <div class="relative overflow-hidden rounded-none group cursor-pointer ${isPreview ? '' : 'reveal-photo'}" onclick="${isPreview ? '' : `openLightbox(${idx})`}">
                   <img src="${p.lq}" loading="lazy" decoding="async" fetchpriority="low" class="w-full aspect-[4/5] object-cover rounded-none transition duration-700 group-hover:scale-105" />
                   ${!isPreview ? `
-                    <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/50 text-white text-sm flex items-center justify-center hover:bg-black/80 transition">
-                      ${favorites.has(p.id) ? '<span class="text-gold">♥</span>' : '♡'}
-                    </button>
+                    <div class="absolute top-2 right-2 flex items-center gap-1.5">
+                      ${!g.downloadsLocked ? `
+                        <button onclick="event.stopPropagation(); downloadPhotoByIndex(${idx})" title="Descargar esta foto" class="w-8 h-8 rounded-full bg-black/55 text-white text-xs flex items-center justify-center hover:bg-gold hover:text-obsidian transition">
+                          ↓
+                        </button>
+                      ` : ''}
+                      <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" title="Marcar favorita" class="w-8 h-8 rounded-full bg-black/55 text-white text-sm flex items-center justify-center hover:bg-black/80 transition">
+                        ${favorites.has(p.id) ? '<span class="text-gold">♥</span>' : '♡'}
+                      </button>
+                    </div>
                   ` : ''}
                 </div>
               `).join('')}
             </div>
             ${!isPreview && (g.photos || []).length > renderedCount ? `
-              <div class="py-10 text-center">
-                <button onclick="renderedCount += 36; renderClientGallery();" class="px-6 py-2.5 rounded-full border border-gold/60 text-gold text-xs uppercase tracking-widest hover:bg-gold hover:text-obsidian transition">
-                  Cargar más fotos (${(g.photos || []).length - renderedCount} restantes)
+              <div id="infinite-sentinel" class="py-10 text-center text-[11px] uppercase tracking-widest ${sub}">
+                Cargando más recuerdos...
+              </div>
+            ` : ''}
+            ${!isPreview && (g.photos || []).length > 0 && renderedCount >= (g.photos || []).length ? `
+              <div class="py-14 flex flex-col items-center justify-center gap-4 border-t ${isLight ? 'border-black/10' : 'border-white/10'} mt-6">
+                <p class="text-[11px] uppercase tracking-[0.25em] ${sub}">Has llegado al final de la colección</p>
+                <button onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="px-6 py-2.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider shadow-lg transition">
+                  ↑ Volver al inicio
                 </button>
               </div>
             ` : ''}
@@ -1154,6 +1201,7 @@
     function renderClientGallery() {
       document.getElementById('client-root').innerHTML = buildGalleryMarkup(activeGallery, false);
       setupScrollReveal();
+      setupInfiniteScroll();
     }
 
     function setupScrollReveal() {
@@ -1167,6 +1215,22 @@
         });
       }, { threshold: 0.08, rootMargin: '0px 0px 40px 0px' });
       document.querySelectorAll('.reveal-photo').forEach(el => scrollObserver.observe(el));
+    }
+
+    function setupInfiniteScroll() {
+      if (infiniteObserver) infiniteObserver.disconnect();
+      const sentinel = document.getElementById('infinite-sentinel');
+      if (!sentinel || !activeGallery) return;
+      infiniteObserver = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          const total = (activeGallery.photos || []).length;
+          if (renderedCount < total) {
+            renderedCount += 36;
+            renderClientGallery();
+          }
+        }
+      }, { rootMargin: '600px 0px' });
+      infiniteObserver.observe(sentinel);
     }
 
     function acceptConsent() {
@@ -1237,9 +1301,75 @@
 
     function downloadCurrentPhoto() {
       if (activeGallery.downloadsLocked) return showToast('Las descargas están bloqueadas temporalmente', '🔒');
-      const p = activeGallery.photos[lbIndex];
+      downloadPhotoByIndex(lbIndex);
+    }
+
+    function downloadPhotoByIndex(idx) {
+      if (!activeGallery || activeGallery.downloadsLocked) {
+        return showToast('Las descargas están bloqueadas temporalmente', '🔒');
+      }
+      const p = (activeGallery.photos || [])[idx];
       if (!p) return;
-      window.open(p.hq, '_blank');
+      const a = document.createElement('a');
+      a.href = p.hq;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.download = p.name || `foto-${idx + 1}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function openDownloadModal() {
+      if (!activeGallery || activeGallery.downloadsLocked) {
+        return showToast('Las descargas están bloqueadas temporalmente', '🔒');
+      }
+      const photos = activeGallery.photos || [];
+      document.getElementById('dl-fav-count').textContent = favorites.size;
+      document.getElementById('dl-all-count').textContent = photos.length;
+      const listEl = document.getElementById('dl-photo-list');
+      listEl.innerHTML = photos.map((p, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-obsidian border border-white/10">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="${p.lq}" class="w-9 h-9 object-cover rounded shrink-0" />
+            <span class="text-xs text-ivory/85 truncate">${p.name || 'Foto ' + (idx + 1)}</span>
+          </div>
+          <button onclick="downloadPhotoByIndex(${idx})" class="px-3 py-1.5 rounded-full bg-gold/90 hover:bg-gold text-obsidian text-[10px] font-semibold uppercase tracking-wider shrink-0 transition">
+            ↓ Bajar
+          </button>
+        </div>
+      `).join('');
+      document.getElementById('download-modal').classList.remove('hidden');
+    }
+
+    function closeDownloadModal() {
+      document.getElementById('download-modal').classList.add('hidden');
+    }
+
+    function triggerBatchDownloads(list) {
+      if (!list.length) return showToast('No hay fotos seleccionadas para descargar', '⚠');
+      showToast(`Iniciando descarga de ${list.length} fotos...`, '↓');
+      list.forEach((item, i) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = item.hq;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.download = item.name || `foto-${i + 1}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        }, i * 500);
+      });
+    }
+
+    function downloadFavoritesBatch() {
+      const list = (activeGallery.photos || []).filter(p => favorites.has(p.id));
+      triggerBatchDownloads(list);
+    }
+
+    function downloadAllBatch() {
+      triggerBatchDownloads(activeGallery.photos || []);
     }
 
     function toggleLightboxSlideshow() {
