@@ -187,14 +187,14 @@
                 </div>
                 <div>
                   <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Fecha</label>
-                  <input id="ed-date" oninput="draft.date=this.value; renderLivePreview();" type="text" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none" placeholder="19 Diciembre 2026" />
+                  <input id="ed-date" oninput="draft.date=this.value; renderLivePreview();" type="text" class="w-full px-3.5 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none" placeholder="19 Diciembre 2026" />
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Contraseña (opcional)</label>
-                  <input id="ed-password" oninput="draft.password=this.value;" type="text" class="w-full px-3 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none" placeholder="Sin clave" />
+                  <input id="ed-password" oninput="draft.password=this.value;" type="text" class="w-full px-3.5 py-2.5 rounded-lg bg-obsidian border border-white/15 text-sm text-ivory focus:border-gold outline-none" placeholder="Sin clave" />
                 </div>
                 <div>
                   <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-1.5">Idioma Cliente</label>
@@ -461,7 +461,7 @@
         ...data,
         updatedAt: Date.now()
       }, { merge: true });
-      return `${window.PUBLIC_BASE_URL || 'https://voluble-starlight-71403b.netlify.app'}/g/${slug}`;
+      return `${window.PUBLIC_BASE_URL || 'https://js-studio-2zoh.netlify.app'}/g/${slug}`;
     };
 
     window.fbLoadGallery = async function(slug) {
@@ -475,7 +475,7 @@
     /* =====================================================================
        CONFIGURACIÓN GLOBAL POR DEFECTO
        ===================================================================== */
-    const PUBLIC_BASE_URL = 'https://voluble-starlight-71403b.netlify.app';
+    const PUBLIC_BASE_URL = 'https://js-studio-2zoh.netlify.app';
     window.PUBLIC_BASE_URL = PUBLIC_BASE_URL;
     const DEFAULT_GOOGLE_REVIEW_URL = 'https://g.page/r/Car4MrAOhLHYEBM/review';
     const DEFAULT_WHATSAPP = '573222866043';
