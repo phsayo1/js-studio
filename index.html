@@ -59,7 +59,6 @@
       font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
       overflow-x: hidden;
     }
-    /* Animación suave de difuminado hacia arriba al hacer scroll */
     .reveal-photo {
       opacity: 0;
       transform: translateY(26px);
@@ -75,13 +74,10 @@
       transform: translateY(0);
       filter: blur(0);
     }
-    /* Scrollbar sutil */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0a0a0c; }
     ::-webkit-scrollbar-thumb { background: rgba(212,175,55,0.35); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(212,175,55,0.65); }
-
-    /* Focal point picker */
     .focal-dot {
       position: absolute;
       width: 24px;
@@ -107,7 +103,6 @@
 
   <!-- ==================== STUDIO DASHBOARD ==================== -->
   <div id="studio-view" class="min-h-screen flex flex-col">
-    <!-- Top Header -->
     <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-white/10">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -132,7 +127,6 @@
       </div>
     </header>
 
-    <!-- Dashboard Grid -->
     <main id="dashboard-panel" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
@@ -147,7 +141,6 @@
 
     <!-- ==================== EDITOR VIEW ==================== -->
     <section id="editor-panel" class="hidden flex-1 flex flex-col">
-      <!-- Editor Toolbar -->
       <div class="bg-charcoal border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <button onclick="closeEditor()" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-xs text-ivory/80 transition">
@@ -168,11 +161,8 @@
         </div>
       </div>
 
-      <!-- Editor Two-Column Layout -->
       <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-130px)]">
-        <!-- Left Sidebar Controls -->
         <aside class="lg:col-span-5 xl:col-span-4 bg-charcoal border-r border-white/10 flex flex-col overflow-y-auto max-h-[calc(100vh-130px)]">
-          <!-- Tabs -->
           <div class="grid grid-cols-3 border-b border-white/10 text-xs">
             <button id="tab-general" onclick="switchEditorTab('general')" class="py-3.5 border-b-2 border-gold text-gold font-medium">General</button>
             <button id="tab-design" onclick="switchEditorTab('design')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Diseño & Portada</button>
@@ -220,7 +210,6 @@
                 </div>
               </div>
 
-              <!-- Google Drive Connection -->
               <div class="p-4 rounded-xl bg-obsidian/70 border border-gold/25 space-y-3">
                 <p class="text-[11px] uppercase tracking-wider text-gold font-semibold">Conectar Google Drive</p>
                 <input id="ed-drive-url" oninput="draft.driveFolderUrl=this.value;" type="text" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-xs text-ivory focus:border-gold outline-none" placeholder="Enlace de carpeta pública (Lector)" />
@@ -231,7 +220,6 @@
                 <p id="ed-drive-status" class="text-[11px] text-ivory/60">Pega el enlace público de tu carpeta de Drive y pulsa Cargar.</p>
               </div>
 
-              <!-- Descargas y Presentación -->
               <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
                 <div class="flex items-center justify-between">
                   <div>
@@ -253,14 +241,12 @@
                 </div>
               </div>
 
-              <!-- YouTube Video -->
               <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-2">
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/70">Video de YouTube (opcional)</label>
                 <input id="ed-yt-url" oninput="draft.youtubeUrl=this.value; updateYouTubeStatusUI(); renderLivePreview();" type="text" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-xs text-ivory focus:border-gold outline-none" placeholder="https://www.youtube.com/watch?v=..." />
                 <p id="ed-yt-status" class="text-[11px] text-ivory/50">Sin video configurado.</p>
               </div>
 
-              <!-- Google Business Profile Reviews -->
               <div class="p-4 rounded-xl bg-obsidian/70 border border-gold/25 space-y-3">
                 <div class="flex items-center justify-between">
                   <div>
@@ -275,7 +261,6 @@
                 <textarea id="ed-google-msg" oninput="draft.googleReviewMessage=this.value;" rows="2" class="w-full px-3 py-2 rounded-lg bg-charcoal border border-white/15 text-xs text-ivory focus:border-gold outline-none"></textarea>
               </div>
 
-              <!-- Ley 1581 de 2012 -->
               <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
                 <div class="flex items-center justify-between">
                   <div>
@@ -296,7 +281,6 @@
 
             <!-- TAB: DESIGN -->
             <div id="epanel-design" class="hidden space-y-5">
-              <!-- Focal Point Picker con botón al pasar el cursor -->
               <div>
                 <div class="flex items-center justify-between mb-1.5">
                   <label class="text-[11px] uppercase tracking-wider text-ivory/60">Foto de Portada & Punto de Enfoque</label>
@@ -314,7 +298,6 @@
                 <p class="text-[11px] text-ivory/50 mt-1.5">Haz clic para centrar el encuadre o pasa el cursor para cambiar la portada.</p>
               </div>
 
-              <!-- Selector visual de miniaturas para portada -->
               <div id="cover-thumbnails-section">
                 <div class="flex items-center justify-between mb-2">
                   <label class="text-[11px] uppercase tracking-wider text-ivory/60">Elegir foto de portada</label>
@@ -323,13 +306,11 @@
                 <div id="cover-thumbnails" class="grid grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-1"></div>
               </div>
 
-              <!-- Estilo de Portada con previsualización en miniatura -->
               <div>
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Diseño de Portada</label>
                 <div id="cover-styles-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[11px]"></div>
               </div>
 
-              <!-- Tipografía -->
               <div>
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Tipografía Editorial</label>
                 <div class="grid grid-cols-2 gap-2">
@@ -360,7 +341,6 @@
                 </div>
               </div>
 
-              <!-- Paleta de Color -->
               <div>
                 <label class="block text-[11px] uppercase tracking-wider text-ivory/60 mb-2">Paleta de Color</label>
                 <div class="grid grid-cols-2 gap-2 text-xs">
@@ -391,7 +371,6 @@
                 </div>
               </div>
 
-              <!-- Estilo de Cuadrícula y Espaciado -->
               <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
                 <p class="text-[11px] uppercase tracking-wider text-ivory/70">Estilo de Cuadrícula</p>
                 <div class="grid grid-cols-3 gap-2 text-xs">
@@ -786,7 +765,6 @@
       return 'font-serif';
     }
 
-    // Devuelve la portada en alta resolución (HD) para que luzca nítida
     function getHighResCoverUrl(url) {
       if (!url) return SAMPLE_PHOTOS[0].hq;
       const m = url.match(/(?:drive\.google\.com\/(?:thumbnail\?id=|uc\?.*id=|file\/d\/))([a-zA-Z0-9_-]+)/);
@@ -875,9 +853,6 @@
       return m ? m[1] : '';
     }
 
-    /* =====================================================================
-       PERSISTENCIA Y URL COMPACTA
-       ===================================================================== */
     function loadGalleries() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -915,7 +890,6 @@
       if (el) el.textContent = trash.length;
     }
 
-    // Convierte un título como "XV Años — Valeria" en "xv-anos-valeria"
     function createGallerySlug(title, fallbackId) {
       const base = (title || '')
         .toLowerCase()
@@ -963,7 +937,6 @@
         driveFolderUrl: g.driveFolderUrl || '',
         driveApiKey: g.driveApiKey || '',
         chapters: g.chapters || [],
-        // Si usa Drive en tiempo real, no saturamos Firestore con miles de URLs
         photos: (g.driveFolderUrl && g.driveApiKey) ? [] : (g.photos || []).slice(0, 120)
       };
       return await window.fbSaveGallery(slug, payload);
@@ -1020,9 +993,6 @@
       }
     }
 
-    /* =====================================================================
-       DASHBOARD & EDITOR
-       ===================================================================== */
     function renderDashboard() {
       const grid = document.getElementById('galleries-grid');
       const count = document.getElementById('gallery-count');
@@ -1161,7 +1131,6 @@
       document.getElementById('ed-password').value = draft.password || '';
       document.getElementById('ed-lang').value = draft.lang || 'es';
       document.getElementById('ed-drive-url').value = draft.driveFolderUrl || '';
-      // Usa la API Key guardada en el navegador o la predeterminada
       let savedKey = '';
       try { savedKey = localStorage.getItem('js_studio_drive_key') || ''; } catch (e) {}
       if (!draft.driveApiKey || draft.driveApiKey.startsWith('AQ.')) {
@@ -1442,14 +1411,12 @@
         <div class="min-h-full" style="background:${pal.bg}; color:${pal.text};">
           ${heroHtml}
 
-          <!-- Chapters Bar -->
           ${(g.chapters || []).length ? `
             <div class="flex flex-wrap items-center justify-center gap-4 px-4 py-4 border-b text-[11px] uppercase tracking-[0.2em]" style="border-color:${pal.border};">
               ${g.chapters.map(c => `<span style="color:${pal.sub}">${c}</span>`).join('')}
             </div>
           ` : ''}
 
-          <!-- Client Action Bar -->
           ${!isPreview ? `
             <div class="sticky top-0 z-30 backdrop-blur-md border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2" style="background:${pal.bg}f0; border-color:${pal.border};">
               <span class="font-serif text-lg tracking-wider" style="color:${pal.accent}">JS</span>
@@ -1466,7 +1433,6 @@
             </div>
           ` : ''}
 
-          <!-- Video YouTube -->
           ${ytId && !isPreview ? `
             <div class="max-w-5xl mx-auto px-4 py-10">
               <div class="aspect-video w-full overflow-hidden border border-gold/30 bg-black">
@@ -1475,7 +1441,6 @@
             </div>
           ` : ''}
 
-          <!-- Masonry / Grid con bordes cuadrados y gap exacto -->
           <div class="w-full mx-auto" style="padding:${gap}px;">
             <div class="${isMixed ? masonryCols : 'grid ' + colClass}" style="${isMixed ? `column-gap:${gap}px;` : `gap:${gap}px;`}">
               ${photos.map((p, idx) => `
@@ -1520,9 +1485,6 @@
       frame.innerHTML = buildGalleryMarkup(draft, true);
     }
 
-    /* =====================================================================
-       VISTA CLIENTE, SCROLL REVEAL, FAVORITOS Y LIGHTBOX
-       ===================================================================== */
     function openDraftInClientMode() {
       saveDraftToGalleries();
       enterClientMode(JSON.parse(JSON.stringify(draft)), true);
@@ -1843,16 +1805,12 @@
       }
     }
 
-    /* =====================================================================
-       INICIO
-       ===================================================================== */
     window.addEventListener('DOMContentLoaded', async () => {
       loadGalleries();
       setupFocalPickerEvents();
 
       const slug = getSlugFromUrl();
       if (slug) {
-        // Espera breve a que el módulo ES de Firebase se registre
         let tries = 0;
         while (typeof window.fbLoadGallery !== 'function' && tries < 20) {
           await new Promise(r => setTimeout(r, 100));
@@ -1867,7 +1825,6 @@
         } catch (err) {
           console.error('Error cargando galería desde Firebase:', err);
         }
-        // Nunca mostrar el panel de creador cuando el enlace es de cliente (?g= o /g/)
         document.getElementById('studio-view').classList.add('hidden');
         document.getElementById('client-view').classList.remove('hidden');
         document.getElementById('client-root').innerHTML = `
