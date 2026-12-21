@@ -434,6 +434,9 @@
 
   <!-- ==================== CLIENT GALLERY VIEW ==================== -->
   <div id="client-view" class="hidden min-h-screen flex flex-col">
+    <button id="btn-back-to-editor" onclick="exitClientPreview()" class="hidden fixed top-4 left-4 z-[105] px-4 py-2 rounded-full bg-obsidian/90 hover:bg-charcoal border border-gold/50 text-gold text-xs font-semibold uppercase tracking-wider shadow-2xl backdrop-blur-md transition">
+      ← Volver al Editor
+    </button>
     <div id="client-root" class="flex-1"></div>
   </div>
 
@@ -557,7 +560,8 @@
     const PUBLIC_BASE_URL = 'https://js-studio-2zoh.netlify.app';
     const DEFAULT_GOOGLE_REVIEW_URL = 'https://g.page/r/Car4MrAOhLHYEBM/review';
     const DEFAULT_WHATSAPP = '573100000000';
-    const DEFAULT_DRIVE_API_KEY = '';
+    // API Key fija de Google Drive
+    const DEFAULT_DRIVE_API_KEY = 'AIzaSyAFYI0FjGrl3FtyAGi71qF4vFy7u76PhkA';
 
     const SAMPLE_PHOTOS = [
       { id: 's1', name: 'foto-1.jpg', lq: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=900&q=80', hq: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=1800&q=90' },
@@ -1093,11 +1097,13 @@
       document.getElementById('ed-password').value = draft.password || '';
       document.getElementById('ed-lang').value = draft.lang || 'es';
       document.getElementById('ed-drive-url').value = draft.driveFolderUrl || '';
-      // Si la galería no tiene API Key o tiene una antigua no válida (AQ...), usa la predeterminada
+      // Usa la API Key guardada en el navegador o la predeterminada
+      let savedKey = '';
+      try { savedKey = localStorage.getItem('js_studio_drive_key') || ''; } catch (e) {}
       if (!draft.driveApiKey || draft.driveApiKey.startsWith('AQ.')) {
-        draft.driveApiKey = DEFAULT_DRIVE_API_KEY;
+        draft.driveApiKey = savedKey || DEFAULT_DRIVE_API_KEY;
       }
-      document.getElementById('ed-drive-key').value = draft.driveApiKey;
+      document.getElementById('ed-drive-key').value = draft.driveApiKey || '';
       document.getElementById('ed-yt-url').value = draft.youtubeUrl || '';
       document.getElementById('ed-google-url').value = draft.googleReviewUrl || DEFAULT_GOOGLE_REVIEW_URL;
       document.getElementById('ed-google-msg').value = draft.googleReviewMessage || '';
@@ -1134,22 +1140,6 @@
       el.innerHTML = ytId
         ? `<span class="text-emerald-400">Video detectado</span> (${ytId})`
         : (draft.youtubeUrl ? '<span class="text-amber-400">Enlace no válido.</span>' : 'Sin video configurado.');
-    }
-
-    function switchEditorTab(tab) {
-      ['general', 'design', 'chapters'].forEach(t => {
-        document.getElementById(`epanel-${t}`).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById(`tab-${t}`);
-        btn.className = t === tab
-          ? 'py-3.5 border-b-2 border-gold text-gold font-medium'
-          : 'py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory';
-      });
-      if (tab === 'design') { renderCoverThumbnails(); updateFocalPickerUI(); }
-    }
-
-    function setDraftField(field, val) {
-      draft[field] = val;
-      renderLivePreview();
     }
 
     function updateFocalPickerUI() {
@@ -1232,11 +1222,15 @@
     async function loadDrivePhotosIntoDraft() {
       const status = document.getElementById('ed-drive-status');
       const folderId = extractDriveFolderId(draft.driveFolderUrl);
-      const apiKey = (draft.driveApiKey || '').trim();
+      const apiKey = (DEFAULT_DRIVE_API_KEY && DEFAULT_DRIVE_API_KEY !== 'PEGA_AQUI_TU_API_KEY')
+        ? DEFAULT_DRIVE_API_KEY
+        : (draft.driveApiKey || localStorage.getItem('js_studio_drive_key') || '').trim();
       if (!folderId || !apiKey) {
         status.innerHTML = '<span class="text-amber-400">Falta el enlace de la carpeta o tu API Key (AIza...).</span>';
         return showToast('Ingresa carpeta y API Key');
       }
+      draft.driveApiKey = apiKey;
+      try { localStorage.setItem('js_studio_drive_key', apiKey); } catch (e) {}
       status.textContent = 'Cargando fotos desde Google Drive...';
       try {
         const q = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed = false`);
@@ -1462,31 +1456,43 @@
        ===================================================================== */
     function openDraftInClientMode() {
       saveDraftToGalleries();
-      enterClientMode(JSON.parse(JSON.stringify(draft)));
+      enterClientMode(JSON.parse(JSON.stringify(draft)), true);
     }
 
-    async function enterClientMode(g) {
+    function exitClientPreview() {
+      document.getElementById('client-view').classList.add('hidden');
+      document.getElementById('btn-back-to-editor').classList.add('hidden');
+      document.getElementById('studio-view').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    async function enterClientMode(g, fromEditor = false) {
       activeGallery = g;
       favorites = new Set();
       renderedCount = 36;
       document.getElementById('studio-view').classList.add('hidden');
       document.getElementById('client-view').classList.remove('hidden');
+      document.getElementById('btn-back-to-editor').classList.toggle('hidden', !fromEditor);
 
-      if ((!g.photos || !g.photos.length) && g.driveFolderUrl && g.driveApiKey) {
-        try {
-          const fid = extractDriveFolderId(g.driveFolderUrl);
-          const q = encodeURIComponent(`'${fid}' in parents and mimeType contains 'image/' and trashed = false`);
-          const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)&orderBy=name&key=${encodeURIComponent(g.driveApiKey)}`);
-          const data = await res.json();
-          if (data.files) {
-            activeGallery.photos = data.files.map(f => ({
-              id: f.id,
-              name: f.name,
-              lq: `https://drive.google.com/thumbnail?id=${f.id}&sz=w900`,
-              hq: `https://drive.google.com/uc?export=download&id=${f.id}`
-            }));
-          }
-        } catch (e) {}
+      if ((!activeGallery.photos || !activeGallery.photos.length) && activeGallery.driveFolderUrl) {
+        const folderId = extractDriveFolderId(activeGallery.driveFolderUrl);
+        const apiKey = activeGallery.driveApiKey || DEFAULT_DRIVE_API_KEY;
+        if (folderId && apiKey) {
+          try {
+            const q = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed = false`);
+            const url = `https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name,thumbnailLink)&orderBy=name&key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            if (data.files && data.files.length) {
+              activeGallery.photos = data.files.map(f => ({
+                id: f.id,
+                name: f.name,
+                lq: `https://drive.google.com/thumbnail?id=${f.id}&sz=w900`,
+                hq: `https://drive.google.com/uc?export=download&id=${f.id}`
+              }));
+            }
+          } catch (e) {}
+        }
       }
 
       renderClientGallery();
