@@ -475,6 +475,14 @@
         </div>
         <button onclick="closeDownloadModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-lg flex items-center justify-center">×</button>
       </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="downloadFavoritesBatch()" class="py-2.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">Favoritas (<span id="dl-fav-count">0</span>)</button>
+        <button onclick="downloadAllBatch()" class="py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-xs font-semibold uppercase tracking-wider transition">Todas (<span id="dl-all-count">0</span>)</button>
+      </div>
+      <div id="dl-photo-list" class="max-h-60 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
   <!-- ==================== COVER PICKER MODAL ==================== -->
   <div id="cover-picker-modal" class="hidden fixed inset-0 z-[114] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
     <div class="max-w-5xl w-full max-h-[88vh] rounded-2xl bg-charcoal border border-gold/40 flex flex-col shadow-2xl overflow-hidden">
@@ -521,6 +529,77 @@
     </div>
   </div>
 
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    const STORAGE_KEY = 'js_studio_galleries_v1';
+    const PUBLIC_BASE_URL = 'https://js-studio-2zoh.netlify.app';
+    const DEFAULT_GOOGLE_REVIEW_URL = 'https://g.page/r/Car4MrAOhLHYEBM/review';
+    const DEFAULT_WHATSAPP = '573100000000';
+    const DEFAULT_DRIVE_API_KEY = '';
+
+    const SAMPLE_PHOTOS = [
+      { id: 's1', name: 'foto-1.jpg', lq: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=900&q=80', hq: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=1800&q=90' },
+      { id: 's2', name: 'foto-2.jpg', lq: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=900&q=80', hq: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=1800&q=90' },
+      { id: 's3', name: 'foto-3.jpg', lq: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=900&q=80', hq: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?w=1800&q=90' },
+      { id: 's4', name: 'foto-4.jpg', lq: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?w=900&q=80', hq: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?w=1800&q=90' },
+      { id: 's5', name: 'foto-5.jpg', lq: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=900&q=80', hq: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=1800&q=90' },
+      { id: 's6', name: 'foto-6.jpg', lq: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=900&q=80', hq: 'https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?w=1800&q=90' }
+    ];
+
+    let galleries = [];
+    let draft = null;
+    let activeGallery = null;
+    let favorites = new Set();
+    let renderedCount = 36;
+    let lbIndex = 0;
+    let lbTimer = null;
+    let scrollObserver = null;
+    let infiniteObserver = null;
+    let previewDevice = 'pc';
+
+    function makeDefaultGallery() {
+      const id = 'gal_' + Date.now();
+      return {
+        id,
+        slug: 'xv-anos-valeria',
+        title: 'XV Años — Valeria',
+        category: 'XV Años',
+        date: '19 Diciembre 2026',
+        password: '',
+        lang: 'es',
+        font: 'serif',
+        theme: 'dark',
+        coverStyle: 'center',
+        gridOrientation: 'vertical',
+        gridSize: 'regular',
+        gridGap: 4,
+        coverUrl: SAMPLE_PHOTOS[0].lq,
+        focalX: 50,
+        focalY: 40,
+        youtubeUrl: '',
+        downloadsLocked: true,
+        slideshowEnabled: true,
+        googleReviewEnabled: true,
+        googleReviewUrl: DEFAULT_GOOGLE_REVIEW_URL,
+        googleReviewMessage: '¿Disfrutaste tu experiencia con JS Photography? Déjanos tu calificación con estrellas en Google.',
+        consentRequired: true,
+        consentDataText: 'Autorizo el tratamiento de mis datos personales por parte de Jhonatan Sanchez Photography conforme a la Ley 1581 de 2012.',
+        consentImageText: 'Autorizo el uso del material fotográfico con fines de portafolio, redes sociales y publicidad del estudio.',
+        driveFolderUrl: '',
+        driveApiKey: DEFAULT_DRIVE_API_KEY,
+        chapters: ['Ceremonia', 'Sesión', 'Recepción'],
+        photos: JSON.parse(JSON.stringify(SAMPLE_PHOTOS))
+      };
+    }
+
+    function switchEditorTab(tab) {
+      ['general', 'design', 'chapters'].forEach(t => {
+        document.getElementById(`epanel-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = t === tab
+          ? 'py-3.5 border-b-2 border-gold text-gold font-medium'
+          : 'py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory';
+      });
       if (tab === 'design') {
         renderCoverThumbnails();
         renderCoverStyleCards();
