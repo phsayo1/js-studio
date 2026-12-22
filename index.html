@@ -163,10 +163,11 @@
 
       <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-130px)]">
         <aside class="lg:col-span-5 xl:col-span-4 bg-charcoal border-r border-white/10 flex flex-col overflow-y-auto max-h-[calc(100vh-130px)]">
-          <div class="grid grid-cols-3 border-b border-white/10 text-xs">
+          <div class="grid grid-cols-4 border-b border-white/10 text-[11px] sm:text-xs">
             <button id="tab-general" onclick="switchEditorTab('general')" class="py-3.5 border-b-2 border-gold text-gold font-medium">General</button>
-            <button id="tab-design" onclick="switchEditorTab('design')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Diseño & Portada</button>
+            <button id="tab-design" onclick="switchEditorTab('design')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Diseño</button>
             <button id="tab-chapters" onclick="switchEditorTab('chapters')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Línea Tiempo</button>
+            <button id="tab-favorites" onclick="switchEditorTab('favorites')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Favoritos (<span id="ed-fav-count">0</span>)</button>
           </div>
 
           <div class="p-5 space-y-5">
@@ -401,6 +402,19 @@
               </div>
               <div id="chapters-list" class="space-y-2"></div>
             </div>
+
+            <!-- TAB: FAVORITES (PIXIESET STYLE) -->
+            <div id="epanel-favorites" class="hidden space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-xs text-ivory/60">Fotos marcadas con ♥ por tu cliente en tiempo real.</p>
+                <button onclick="refreshEditorFavorites()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] uppercase tracking-wider text-gold transition shrink-0">↻ Actualizar</button>
+              </div>
+              <div id="editor-favorites-summary" class="p-3 rounded-xl bg-obsidian/70 border border-gold/25 flex items-center justify-between text-xs">
+                <span class="text-ivory/80">Total seleccionadas: <strong id="ed-fav-total" class="text-gold">0</strong></span>
+                <button onclick="copyFavoriteNames()" class="px-3 py-1 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[10px] font-semibold uppercase tracking-wider transition">Copiar nombres</button>
+              </div>
+              <div id="editor-favorites-grid" class="grid grid-cols-3 gap-2 max-h-[50vh] overflow-y-auto pr-1"></div>
+            </div>
           </div>
         </aside>
 
@@ -549,7 +563,6 @@
     const PUBLIC_BASE_URL = 'https://js-studio-2zoh.netlify.app';
     const DEFAULT_GOOGLE_REVIEW_URL = 'https://g.page/r/Car4MrAOhLHYEBM/review';
     const DEFAULT_WHATSAPP = '573100000000';
-    // API Key fija de Google Drive
     const DEFAULT_DRIVE_API_KEY = 'AIzaSyAFYI0FjGrl3FtyAGi71qF4vFy7u76PhkA';
 
     const SAMPLE_PHOTOS = [
@@ -604,12 +617,13 @@
         driveFolderUrl: '',
         driveApiKey: DEFAULT_DRIVE_API_KEY,
         chapters: ['Ceremonia', 'Sesión', 'Recepción'],
-        photos: JSON.parse(JSON.stringify(SAMPLE_PHOTOS))
+        photos: JSON.parse(JSON.stringify(SAMPLE_PHOTOS)),
+        favoriteIds: []
       };
     }
 
     function switchEditorTab(tab) {
-      ['general', 'design', 'chapters'].forEach(t => {
+      ['general', 'design', 'chapters', 'favorites'].forEach(t => {
         document.getElementById(`epanel-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
         btn.className = t === tab
@@ -621,6 +635,9 @@
         renderCoverStyleCards();
         updateGridButtonsUI();
         updateFocalPickerUI();
+      }
+      if (tab === 'favorites') {
+        refreshEditorFavorites();
       }
     }
 
@@ -827,16 +844,31 @@
       return obj;
     };
 
+    window.fbSaveFavorites = async function(slug, favIds) {
+      if (!slug) return;
+      const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/galleries/${encodeURIComponent(slug)}?updateMask.fieldPaths=favoriteIds&updateMask.fieldPaths=favoritesUpdatedAt`;
+      await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            favoriteIds: toFirestoreValue(favIds),
+            favoritesUpdatedAt: toFirestoreValue(new Date().toISOString())
+          }
+        })
+      });
+    };
+
     function getThemePalette(theme) {
       const palettes = {
-        dark: { bg: '#0a0a0c', text: '#f7f4ec', sub: 'rgba(247,244,236,0.6)', accent: '#d4af37', border: 'rgba(255,255,255,0.1)', isLight: false },
-        light: { bg: '#ffffff', text: '#171717', sub: '#525252', accent: '#171717', border: '#e5e5e5', isLight: true },
-        linen: { bg: '#f4f1ea', text: '#2c2c2c', sub: '#6c757d', accent: '#6c757d', border: '#e0d9cc', isLight: true },
-        gold: { bg: '#fbf9f5', text: '#2b261d', sub: '#7a6d57', accent: '#9d8351', border: '#e8e0d0', isLight: true },
-        olive: { bg: '#f2f2ee', text: '#262922', sub: '#5e6354', accent: '#8d9676', border: '#dcded4', isLight: true },
-        terracotta: { bg: '#f6f1ed', text: '#33251d', sub: '#7a5f50', accent: '#9a7156', border: '#e6d8cf', isLight: true },
-        rose: { bg: '#f7f2f2', text: '#332627', sub: '#7a6264', accent: '#967375', border: '#e8d8d9', isLight: true },
-        forest: { bg: '#132116', text: '#f1f4f0', sub: 'rgba(241,244,240,0.65)', accent: '#728c5a', border: 'rgba(255,255,255,0.12)', isLight: false }
+        dark: { bg: '#0a0a0c', text: '#f7f4ec', sub: '#a39e93', accent: '#d4af37', border: 'rgba(255,255,255,0.1)', isLight: false },
+        light: { bg: '#ffffff', text: '#171717', sub: '#737373', accent: '#b89428', border: 'rgba(0,0,0,0.08)', isLight: true },
+        linen: { bg: '#f4f1ea', text: '#2b2a27', sub: '#6c757d', accent: '#8a6f3d', border: 'rgba(0,0,0,0.08)', isLight: true },
+        gold: { bg: '#fbf9f5', text: '#2a241b', sub: '#7d7362', accent: '#9d8351', border: 'rgba(157,131,81,0.2)', isLight: true },
+        olive: { bg: '#f2f2ee', text: '#252922', sub: '#646b5c', accent: '#6d7856', border: 'rgba(109,120,86,0.2)', isLight: true },
+        terracotta: { bg: '#f6f1ed', text: '#2e221b', sub: '#7d685c', accent: '#9a7156', border: 'rgba(154,113,86,0.2)', isLight: true },
+        rose: { bg: '#f7f2f2', text: '#2e2223', sub: '#7a6566', accent: '#967375', border: 'rgba(150,115,117,0.2)', isLight: true },
+        forest: { bg: '#132116', text: '#f0f2eb', sub: '#9dab98', accent: '#8fb070', border: 'rgba(255,255,255,0.1)', isLight: false }
       };
       return palettes[theme] || palettes.dark;
     }
@@ -1115,6 +1147,7 @@
       renderCoverThumbnails();
       renderChaptersManager();
       renderLivePreview();
+      refreshEditorFavorites(true);
     }
 
     function closeEditor() {
@@ -1421,8 +1454,8 @@
             <div class="sticky top-0 z-30 backdrop-blur-md border-b px-4 py-3 flex flex-wrap items-center justify-between gap-2" style="background:${pal.bg}f0; border-color:${pal.border};">
               <span class="font-serif text-lg tracking-wider" style="color:${pal.accent}">JS</span>
               <div class="flex flex-wrap items-center gap-2">
-                <button onclick="sendFavoritesWhatsApp()" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[11px] font-semibold uppercase tracking-wider transition">
-                  ♥ Enviar Favoritas (<span id="fav-count">${favorites.size}</span>)
+                <button onclick="showFavoritesSavedNotice()" class="px-3.5 py-1.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-[11px] font-semibold uppercase tracking-wider transition">
+                  ♥ Favoritas (<span id="fav-count">${favorites.size}</span>)
                 </button>
                 ${!g.downloadsLocked ? `
                   <button onclick="openDownloadModal()" class="px-3.5 py-1.5 rounded-full border text-[11px] font-semibold uppercase tracking-wider transition" style="border-color:${pal.accent}; color:${pal.text};">
@@ -1453,7 +1486,7 @@
                           ↓
                         </button>
                       ` : ''}
-                      <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" title="Marcar favorita" class="w-8 h-8 rounded-full bg-black/55 text-white text-sm flex items-center justify-center hover:bg-black/80 transition">
+                      <button data-fav-btn="${p.id}" onclick="event.stopPropagation(); toggleFavorite('${p.id}')" title="Marcar favorita" class="w-8 h-8 rounded-full bg-black/55 text-white text-sm flex items-center justify-center hover:bg-black/80 transition">
                         ${favorites.has(p.id) ? '<span class="text-gold">♥</span>' : '♡'}
                       </button>
                     </div>
@@ -1499,7 +1532,7 @@
 
     async function enterClientMode(g, fromEditor = false) {
       activeGallery = g;
-      favorites = new Set();
+      favorites = new Set(Array.isArray(g.favoriteIds) ? g.favoriteIds : []);
       renderedCount = 36;
       document.getElementById('studio-view').classList.add('hidden');
       document.getElementById('client-view').classList.remove('hidden');
@@ -1675,14 +1708,73 @@
     function toggleFavorite(id) {
       if (favorites.has(id)) favorites.delete(id);
       else favorites.add(id);
-      renderClientGallery();
+
+      // Actualización instantánea sin recargar la galería (evita el parpadeo en iPhone)
+      const isFav = favorites.has(id);
+      document.querySelectorAll(`[data-fav-btn="${id}"]`).forEach(btn => {
+        btn.innerHTML = isFav ? '<span class="text-gold">♥</span>' : '♡';
+      });
+      const favCountEl = document.getElementById('fav-count');
+      if (favCountEl) favCountEl.textContent = favorites.size;
+
+      // Guardar silenciosamente en Firebase para que el fotógrafo lo vea en su panel
+      if (activeGallery) {
+        const list = Array.from(favorites);
+        activeGallery.favoriteIds = list;
+        const slug = activeGallery.slug || createGallerySlug(activeGallery.title, activeGallery.id);
+        if (typeof window.fbSaveFavorites === 'function') {
+          window.fbSaveFavorites(slug, list).catch(err => console.error('Error guardando favoritos:', err));
+        }
+      }
     }
 
-    function sendFavoritesWhatsApp() {
-      if (!favorites.size) return showToast('Marca al menos una foto con ♥');
-      const names = (activeGallery.photos || []).filter(p => favorites.has(p.id)).map(p => p.name).join(', ');
-      const msg = `Hola Jhonatan 👋, estas son mis fotos favoritas de *${activeGallery.title}* (${favorites.size}):\n\n${names}`;
-      window.open(`https://wa.me/${DEFAULT_WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank');
+    function showFavoritesSavedNotice() {
+      if (!favorites.size) return showToast('Toca el corazón (♥) en tus fotos favoritas', '♡');
+      showToast(`${favorites.size} favoritas guardadas automáticamente para JS Studio`, '♥');
+    }
+
+    async function refreshEditorFavorites(silent = false) {
+      if (!draft) return;
+      const slug = draft.slug || createGallerySlug(draft.title, draft.id);
+      if (slug && typeof window.fbLoadGallery === 'function') {
+        try {
+          const cloud = await window.fbLoadGallery(slug);
+          if (cloud && Array.isArray(cloud.favoriteIds)) {
+            draft.favoriteIds = cloud.favoriteIds;
+            saveDraftToGalleries();
+          }
+        } catch (e) {}
+      }
+      const favIds = Array.isArray(draft.favoriteIds) ? draft.favoriteIds : [];
+      const countBadge = document.getElementById('ed-fav-count');
+      const totalEl = document.getElementById('ed-fav-total');
+      if (countBadge) countBadge.textContent = favIds.length;
+      if (totalEl) totalEl.textContent = favIds.length;
+
+      const grid = document.getElementById('editor-favorites-grid');
+      if (!grid) return;
+      const favPhotos = (draft.photos || []).filter(p => favIds.includes(p.id));
+      if (!favPhotos.length) {
+        grid.innerHTML = `<div class="col-span-3 py-8 text-center text-xs text-ivory/50">Tu cliente aún no ha marcado fotos favoritas.</div>`;
+        if (!silent) showToast('Aún no hay favoritas registradas', '♡');
+        return;
+      }
+      grid.innerHTML = favPhotos.map(p => `
+        <div class="relative aspect-square rounded-lg overflow-hidden border border-gold/40 bg-obsidian">
+          <img src="${p.lq}" loading="lazy" class="w-full h-full object-cover" />
+          <div class="absolute inset-x-0 bottom-0 px-1.5 py-1 bg-black/75 text-[9px] text-ivory truncate">${p.name}</div>
+        </div>
+      `).join('');
+      if (!silent) showToast(`${favPhotos.length} favoritas actualizadas`, '♥');
+    }
+
+    function copyFavoriteNames() {
+      if (!draft) return;
+      const favIds = Array.isArray(draft.favoriteIds) ? draft.favoriteIds : [];
+      const names = (draft.photos || []).filter(p => favIds.includes(p.id)).map(p => p.name);
+      if (!names.length) return showToast('No hay fotos favoritas para copiar', '⚠');
+      copyTextFallback(names.join(', '));
+      showToast(`${names.length} nombres copiados al portapapeles`, '✓');
     }
 
     function openLightbox(idx) {
