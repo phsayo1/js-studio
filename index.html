@@ -149,6 +149,9 @@
           <span id="editor-title-label" class="font-serif text-lg text-ivory truncate max-w-[180px] sm:max-w-xs">Nuevo Álbum</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button onclick="switchEditorTab('favorites')" class="px-3 py-1.5 rounded-full bg-gold/15 hover:bg-gold/25 border border-gold/50 text-xs text-gold font-semibold transition">
+            ♥ Favoritos (<span id="ed-top-fav-count">0</span>)
+          </button>
           <button onclick="openDraftInClientMode()" class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-ivory transition">
             Ver como Cliente
           </button>
@@ -163,7 +166,7 @@
 
       <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-130px)]">
         <aside class="lg:col-span-5 xl:col-span-4 bg-charcoal border-r border-white/10 flex flex-col overflow-y-auto max-h-[calc(100vh-130px)]">
-          <div class="grid grid-cols-4 border-b border-white/10 text-[11px] sm:text-xs">
+          <div class="sticky top-0 z-20 bg-charcoal grid grid-cols-4 border-b border-white/10 text-[11px] sm:text-xs">
             <button id="tab-general" onclick="switchEditorTab('general')" class="py-3.5 border-b-2 border-gold text-gold font-medium">General</button>
             <button id="tab-design" onclick="switchEditorTab('design')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Diseño</button>
             <button id="tab-chapters" onclick="switchEditorTab('chapters')" class="py-3.5 border-b-2 border-transparent text-ivory/60 hover:text-ivory">Línea Tiempo</button>
@@ -484,10 +487,18 @@
         </div>
         <button onclick="closeDownloadModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-lg flex items-center justify-center">×</button>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button onclick="downloadFavoritesBatch()" class="py-2.5 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider transition">Favoritas (<span id="dl-fav-count">0</span>)</button>
-        <button onclick="downloadAllBatch()" class="py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-xs font-semibold uppercase tracking-wider transition">Todas (<span id="dl-all-count">0</span>)</button>
+      <div class="space-y-2.5">
+        <button id="dl-drive-zip-btn" onclick="openDriveFolderForBatchDownload()" class="hidden w-full py-3 rounded-full bg-gold hover:bg-gold-soft text-obsidian text-xs font-semibold uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2">
+          <span>↓</span> Descargar álbum completo (.zip en Drive)
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="downloadFavoritesBatch()" class="py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-gold/30 text-gold text-xs font-semibold uppercase tracking-wider transition">Favoritas (<span id="dl-fav-count">0</span>)</button>
+          <button onclick="downloadAllBatch()" class="py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-ivory text-xs font-semibold uppercase tracking-wider transition">Todas (<span id="dl-all-count">0</span>)</button>
+        </div>
       </div>
+      <p class="text-[11px] text-ivory/50 leading-relaxed">
+        En celular (iPhone / Android), al bajar una foto individual se abrirá el menú de compartir: toca <strong class="text-ivory/80">«Guardar imagen»</strong> para guardarla directo en tu galería.
+      </p>
       <div id="dl-photo-list" class="max-h-60 overflow-y-auto space-y-2 pr-1"></div>
     </div>
   </div>
@@ -1747,8 +1758,10 @@
       }
       const favIds = Array.isArray(draft.favoriteIds) ? draft.favoriteIds : [];
       const countBadge = document.getElementById('ed-fav-count');
+      const topCountBadge = document.getElementById('ed-top-fav-count');
       const totalEl = document.getElementById('ed-fav-total');
       if (countBadge) countBadge.textContent = favIds.length;
+      if (topCountBadge) topCountBadge.textContent = favIds.length;
       if (totalEl) totalEl.textContent = favIds.length;
 
       const grid = document.getElementById('editor-favorites-grid');
@@ -1818,17 +1831,52 @@
       downloadPhotoByIndex(lbIndex);
     }
 
-    function downloadPhotoByIndex(idx) {
+    function isMobileDevice() {
+      return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    }
+
+    function openDriveFolderForBatchDownload() {
+      if (!activeGallery || !activeGallery.driveFolderUrl) {
+        return showToast('No hay carpeta de Google Drive vinculada', '⚠');
+      }
+      window.open(activeGallery.driveFolderUrl, '_blank', 'noopener,noreferrer');
+      showToast('Abriendo Google Drive para descargar todo', '↓');
+    }
+
+    async function downloadPhotoByIndex(idx) {
       if (!activeGallery || activeGallery.downloadsLocked) {
         return showToast('Las descargas están bloqueadas temporalmente', '🔒');
       }
       const p = (activeGallery.photos || [])[idx];
       if (!p) return;
+      const filename = p.name || `foto-${idx + 1}.jpg`;
+
+      // En iPhone / Android intentamos usar el menú nativo (navigator.share) para guardar directo en Fotos/Galería
+      if (isMobileDevice() && navigator.share && navigator.canShare) {
+        try {
+          showToast('Preparando foto para tu galería...', '⏳');
+          const imgUrl = p.lq || p.hq;
+          const res = await fetch(imgUrl);
+          if (res.ok) {
+            const blob = await res.blob();
+            const file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({ files: [file], title: filename });
+              showToast('Foto lista para guardar en tu galería', '✓');
+              return;
+            }
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          // Si falla CORS o no está soportado, cae al método tradicional
+        }
+      }
+
       const a = document.createElement('a');
       a.href = p.hq;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.download = p.name || `foto-${idx + 1}.jpg`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1841,6 +1889,10 @@
       const photos = activeGallery.photos || [];
       document.getElementById('dl-fav-count').textContent = favorites.size;
       document.getElementById('dl-all-count').textContent = photos.length;
+      const driveBtn = document.getElementById('dl-drive-zip-btn');
+      if (driveBtn) {
+        driveBtn.classList.toggle('hidden', !activeGallery.driveFolderUrl);
+      }
       const listEl = document.getElementById('dl-photo-list');
       listEl.innerHTML = photos.map((p, idx) => `
         <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-obsidian border border-white/10">
